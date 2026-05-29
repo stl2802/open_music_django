@@ -1,4 +1,5 @@
 from django.db import models
+from django.conf import settings
 from django.core.validators import MinValueValidator, MaxValueValidator
 
 class Playlist(models.Model):
@@ -6,7 +7,7 @@ class Playlist(models.Model):
     description = models.TextField(blank=True,verbose_name='Описание плейлиста')
     created_at = models.DateTimeField(auto_now_add=True,verbose_name='Дата создания плейлиста')
     updated_at = models.DateTimeField(auto_now=True,verbose_name='Дата обновления плейлиста')
-    owner = models.ForeignKey('users.User', on_delete=models.CASCADE, related_name='playlists',\
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='playlists',\
                               verbose_name='Владелец плейлиста')
     is_public = models.BooleanField(default=False,verbose_name='Публичный плейлист')
     cover_image = models.ImageField(upload_to='playlist_covers/', blank=True, null=True,\
@@ -38,7 +39,7 @@ class PlaylistTrack(models.Model):
 class PlaylistFollow(models.Model):
     playlist = models.ForeignKey(Playlist, on_delete=models.CASCADE, related_name='followers',\
                                 verbose_name='Плейлист')
-    user = models.ForeignKey('users.User', on_delete=models.CASCADE, related_name='followed_playlists',\
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='followed_playlists',\
                              verbose_name='Подписчик')
     followed_at = models.DateTimeField(auto_now_add=True, verbose_name='Дата подписки')
 
@@ -62,7 +63,7 @@ class PlaylistCategory(models.Model):
         return f'название категории: {self.name}'
 
 class FavoriteTrack(models.Model):
-    user = models.ForeignKey('users.User', on_delete=models.CASCADE, related_name='favorite_tracks',\
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='favorite_tracks',\
                              verbose_name='Пользователь')
     track = models.ForeignKey('music.Track', on_delete=models.CASCADE, related_name='favorited_by',\
                                verbose_name='Избранный трек')
@@ -83,7 +84,7 @@ class FavoriteTrack(models.Model):
         return f'{self.user.username} - {self.track.title}'
 
 class RecentlyPlayed(models.Model):
-    user = models.ForeignKey('users.User', on_delete=models.CASCADE, related_name='recently_played',\
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='recently_played',\
                              verbose_name='Пользователь')
     track = models.ForeignKey('music.Track', on_delete=models.CASCADE, related_name='recently_played_by',\
                                verbose_name='Недавно прослушанный трек')

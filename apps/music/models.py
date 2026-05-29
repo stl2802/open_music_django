@@ -45,7 +45,7 @@ class Track(models.Model):
                                related_name='tracks', verbose_name='Артист')
     group = models.ForeignKey('users.Group', null=True, blank=True, on_delete=models.CASCADE, \
                              related_name='tracks', verbose_name='Группа')
-    album = models.ForeignKey(Album, on_delete=models.CASCADE, related_name='tracks', verbose_name='Альбом')
+    album = models.ForeignKey(Album, on_delete=models.CASCADE, null=True, blank=True, related_name='tracks', verbose_name='Альбом')
     duration = models.DurationField(null=True, blank=True, verbose_name='Длительность')
     created_at = models.DateTimeField(auto_now_add=True, verbose_name='Дата создания')
     updated_at = models.DateTimeField(auto_now=True, verbose_name='Дата обновления')
@@ -54,12 +54,8 @@ class Track(models.Model):
                                 related_name='tracks', verbose_name='Жанр')
     file_size = models.PositiveIntegerField(null=True, blank=True, verbose_name='Размер файла')
     file_type = models.CharField(max_length=10, null=True, blank=True, verbose_name='Тип файла')
-    likes = models.ManyToManyField('users.CustomUser', through='TrackLike', related_name='liked_tracks', \
-                                   verbose_name='Лайки')
-    dislikes = models.ManyToManyField('users.CustomUser', through='TrackDislike', related_name='disliked_tracks', \
-                                      verbose_name='Дизлайки')
-    comments = models.ManyToManyField('users.Comment', through='TrackComment', related_name='commented_tracks', \
-                                      verbose_name='Комментарии')
+    # Убрали ManyToMany с through - используем отдельные модели
+    # likes, dislikes, comments - вычисляем через аннотации
     status = models.CharField(max_length=20, default='draft', verbose_name='Статус публикации')
     release_date = models.DateField(null=True, blank=True, verbose_name='Дата релиза')
     is_explicit = models.BooleanField(default=False, verbose_name='Является ли трек с нецензурной лексикой')
@@ -143,3 +139,17 @@ class TrackDislike(models.Model):
 
     def __str__(self):
         return f'{self.user.username} дизлайкнул трек {self.track.title}'
+
+class TrackComment(models.Model):
+    track = models.ForeignKey(Track, on_delete=models.CASCADE, verbose_name='Трек')
+    comment = models.ForeignKey('users.Comment', on_delete=models.CASCADE, verbose_name='Комментарий')
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name='Дата создания')
+
+    class Meta:
+        verbose_name = 'Комментарий к треку'
+        verbose_name_plural = 'Комментарии к трекам'
+        unique_together = ['track', 'comment']
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f'Комментарий к {self.track.title}'

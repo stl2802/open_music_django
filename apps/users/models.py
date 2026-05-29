@@ -83,20 +83,7 @@ class UserSubscription(models.Model):
     def __str__(self):
         return f'{self.subscriber.username} -> {self.target_user.username}'
     
-class Favourites(models.Model):
-    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='favourites', \
-                             verbose_name='Пользователь')
-    track = models.ForeignKey('music.Track', on_delete=models.CASCADE, verbose_name='Трек')
 
-    class Meta:
-        verbose_name = 'Избранное'
-        verbose_name_plural = 'Избранные'
-        ordering = ['user']
-        unique_together = ('user', 'track')
-
-    def __str__(self):
-        return f'{self.user.username} - {self.track.title}'
-    
 class Group(models.Model):
     name = models.CharField(max_length=100, unique=True, verbose_name='Название группы')
     members = models.ManyToManyField(settings.AUTH_USER_MODEL, related_name='groups',\
@@ -120,3 +107,38 @@ class Comment(models.Model):
         verbose_name_plural = 'Комментарии'
         ordering = ['-created_at']
         indexes = [models.Index(fields=['created_at'])]
+
+class UserAnalytics(models.Model):
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    total_listening_time = models.DurationField(default='00:00:00')
+    favorite_genres = models.JSONField(default=dict)
+    listening_patterns = models.JSONField(default=dict)
+    tracks_discovered = models.PositiveIntegerField(default=0)
+    playlists_created = models.PositiveIntegerField(default=0)
+
+#я не знаю куда переместить эту штуку поэтому оставлю её тут, так как она связана с \
+# пользователями хоть и косвено
+class DailyStats(models.Model):
+    date = models.DateField(unique=True)
+    total_plays = models.PositiveIntegerField(default=0)
+    unique_users = models.PositiveIntegerField(default=0)
+    new_registrations = models.PositiveIntegerField(default=0)
+    new_tracks_uploaded = models.PositiveIntegerField(default=0)
+    total_listening_time = models.DurationField(default='00:00:00')
+
+class PlaybackSession(models.Model):
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    track = models.ForeignKey('music.Track', on_delete=models.CASCADE)
+    started_at = models.DateTimeField(auto_now_add=True)
+    duration_listened = models.DurationField() 
+    completed = models.BooleanField(default=False)
+    source = models.CharField(max_length=50)
+
+class TrackAnalytics(models.Model):
+    track = models.OneToOneField('music.Track', on_delete=models.CASCADE)
+    total_plays = models.PositiveIntegerField(default=0)
+    unique_listeners = models.PositiveIntegerField(default=0)
+    completion_rate = models.FloatField(default=0.0)
+    skip_rate = models.FloatField(default=0.0)
+    avg_listening_position = models.FloatField(default=0.0)
+    updated_at = models.DateTimeField(auto_now=True)
