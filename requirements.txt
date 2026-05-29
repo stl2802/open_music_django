@@ -1,0 +1,63 @@
+# Core Django Framework (совместимые версии)
+Django==5.0.9  # понижаем до 5.0 для совместимости
+djangorestframework==3.15.2
+django-cors-headers==4.6.0
+
+# Database
+psycopg2-binary==2.9.10
+django-redis==5.4.0
+
+# Authentication & Security
+djangorestframework-simplejwt==5.3.1
+dj-rest-auth==6.0.0  # заменили django-rest-auth (deprecated)
+django-allauth==65.2.0
+django-phonenumber-field==8.0.0
+phonenumberslite==8.13.49
+
+# Media & Audio Processing
+Pillow==10.4.0
+mutagen==1.47.0  # метаданные аудио (название, артист, длительность)
+django-cleanup==8.1.0  # автоудаление старых файлов при замене
+python-magic==0.4.27  # определение MIME-типов файлов
+# librosa==0.10.1  # временно отключаем - тяжелая зависимость
+
+# Background Tasks & Queue (совместимые версии)
+celery==5.3.6  # понижаем версию
+redis==5.2.0
+django-celery-beat==2.7.0  # обновляем до совместимой версии
+django-celery-results==2.5.1
+
+# API Documentation & Filtering
+django-filter==24.3
+drf-yasg==1.21.8  # Swagger UI для API
+markdown==3.7
+
+# File Storage & CDN
+django-storages==1.14.4  # поддержка S3, Google Cloud
+boto3==1.35.76  # AWS SDK для загрузки файлов
+
+# Monitoring & Error Tracking
+sentry-sdk==2.19.0  # отслеживание ошибок в production
+
+# Environment & Configuration
+python-dotenv==1.0.1  # загрузка переменных из .env
+
+# WebSocket для real-time функций
+channels==4.1.0  # WebSocket поддержка
+channels-redis==4.2.0  # Redis backend для channels
+daphne==4.1.2  # ASGI сервер
+
+# Code Quality
+black==24.10.0  # форматирование кода
+flake8==7.1.1  # линтер
+pre-commit==4.0.1  # git hooks
+
+# Testing Framework
+pytest==8.3.4
+pytest-django==4.9.0
+pytest-cov==6.0.0  # покрытие тестами
+factory-boy==3.3.1  # фабрики для тестовых данных
+faker==30.8.2  # генерация фейковых данных
+
+# Email для разработки
+mailhog  # для тестирования email (устанавливается отдельно)

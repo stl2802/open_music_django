@@ -1,0 +1,23 @@
+-r requirements.txt
+
+# Development Tools
+ipython==8.29.0  # интерактивная Python консоль
+ipdb==0.13.13  # отладчик для Python
+django-extensions==3.2.3  # дополнительные команды manage.py
+werkzeug==3.1.3  # WSGI утилиты для разработки
+
+# Debug & Development
+django-debug-toolbar==4.4.6  # панель отладки Django
+
+# Testing Extensions
+coverage==7.6.8  # измерение покрытия кода тестами
+pytest-xdist==3.6.1  # параллельное выполнение тестов
+responses==0.25.3  # мокирование HTTP запросов
+
+# Performance Profiling
+django-silk==5.1.0  # профилирование Django запросов
+py-spy==0.3.14  # профайлер Python кода
+
+# Documentation
+sphinx==8.1.3  # генератор документации
+sphinx-rtd-theme==2.0.0  # тема для Sphinx

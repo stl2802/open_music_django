@@ -1,0 +1,122 @@
+from django.conf import settings
+from django.db import models
+from django.contrib.auth.models import AbstractUser
+from django.core.exceptions import ValidationError
+
+class CustomUser(AbstractUser):
+    username = models.CharField(max_length=150, unique=True, verbose_name='Имя пользователя')
+    avatar = models.ImageField(upload_to='avatars/', null=True, blank=True, verbose_name='Аватар')
+    birth_date = models.DateField(null=True, blank=True, verbose_name='Дата рождения')
+    phone = models.CharField(max_length=20, null=True, blank=True, verbose_name='Телефон')
+    is_artist = models.BooleanField(default=False, verbose_name='Является артистом')
+    is_verified = models.BooleanField(default=False, verbose_name='Подтвержденный аккаунт')
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name='Дата создания')
+    updated_at = models.DateTimeField(auto_now=True, verbose_name='Дата обновления')
+    email = models.EmailField(unique=True, verbose_name='Электронная почта')
+    password = models.CharField(max_length=128, verbose_name='Пароль')
+
+    class Meta:
+        verbose_name = 'Пользователь'
+        verbose_name_plural = 'Пользователи'
+        get_latest_by = 'created_at'
+        ordering = ['username']
+        indexes = [models.Index(fields=['username'])]
+
+        
+
+
+    def __str__(self):
+        return self.username
+    
+class UserProfile(models.Model):
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, \
+                                related_name='profile', verbose_name='Пользователь')
+    bio = models.TextField(null=True, blank=True, verbose_name='Биография')
+    location = models.CharField(max_length=255, null=True, blank=True, verbose_name='Местоположение')
+    website = models.URLField(null=True, blank=True, verbose_name='Веб-сайт')
+    lovest_track= models.ForeignKey('music.Track', null=True, blank=True, on_delete=models.SET_NULL, \
+                                     verbose_name='Любимый трек')
+    lovest_artist = models.ForeignKey('music.Artist', null=True, blank=True, on_delete=models.SET_NULL, \
+                                      verbose_name='Любимый артист')
+    about = models.TextField(null=True, blank=True, verbose_name='Описание профиля')
+
+    auditioned_time = models.IntegerField(default=0, verbose_name='Время прослушивания в секундах')
+    favourite_genres = models.ManyToManyField('music.Genre', blank=True, related_name='fans', \
+                                              verbose_name='Любимые жанры')
+
+    subscribers = models.ManyToManyField(settings.AUTH_USER_MODEL, blank=True, related_name='subscriptions', \
+                                         verbose_name='Подписчики')
+    
+    playlists = models.ManyToManyField('playlists.Playlist', blank=True, related_name='followers', \
+                                       verbose_name='Подписки на плейлисты')
+
+    class Meta:
+        verbose_name = 'Профиль пользователя'
+        verbose_name_plural = 'Профили пользователей'
+        ordering = ['user']
+        indexes = [models.Index(fields=['user'])]
+        constraints = [
+            models.UniqueConstraint(fields=['user'], name='unique_user_profile')
+        ]
+    
+    def __str__(self):
+        return f'Профиль {self.user.username}'
+
+    def clean(self):
+        if self.website and not self.user.is_artist:
+            raise ValidationError({
+                'website': 'Только артисты могут указывать веб-сайт'
+            })
+    
+    def save(self, *args, **kwargs):
+        self.clean()
+        super().save(*args, **kwargs)
+
+class UserSubscription(models.Model):
+    subscriber = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
+                                   related_name='subscriptions', verbose_name='Подписчик')
+    target_user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
+                                    related_name='subscribers', verbose_name='Целевой пользователь')
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name='Дата подписки')
+    updated_at = models.DateTimeField(auto_now=True, verbose_name='Дата обновления')
+
+    def __str__(self):
+        return f'{self.subscriber.username} -> {self.target_user.username}'
+    
+class Favourites(models.Model):
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='favourites', \
+                             verbose_name='Пользователь')
+    track = models.ForeignKey('music.Track', on_delete=models.CASCADE, verbose_name='Трек')
+
+    class Meta:
+        verbose_name = 'Избранное'
+        verbose_name_plural = 'Избранные'
+        ordering = ['user']
+        unique_together = ('user', 'track')
+
+    def __str__(self):
+        return f'{self.user.username} - {self.track.title}'
+    
+class Group(models.Model):
+    name = models.CharField(max_length=100, unique=True, verbose_name='Название группы')
+    members = models.ManyToManyField(settings.AUTH_USER_MODEL, related_name='groups',\
+                                      verbose_name='Участники группы')
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name='Дата создания')
+    updated_at = models.DateTimeField(auto_now=True, verbose_name='Дата обновления')
+
+    def __str__(self):
+        return f'группа под названием {self.name}'
+    
+class Comment(models.Model):
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, \
+                             related_name='comments', verbose_name='Пользователь')
+    content = models.TextField(verbose_name='Содержание комментария')
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name='Дата создания')
+    updated_at = models.DateTimeField(auto_now=True, verbose_name='Дата обновления')
+    pinned = models.BooleanField(default=False, verbose_name='Закрепленный комментарий')
+    
+    class Meta:
+        verbose_name = 'Комментарий'
+        verbose_name_plural = 'Комментарии'
+        ordering = ['-created_at']
+        indexes = [models.Index(fields=['created_at'])]
