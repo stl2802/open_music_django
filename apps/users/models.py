@@ -13,7 +13,23 @@ class CustomUser(AbstractUser):
     created_at = models.DateTimeField(auto_now_add=True, verbose_name='Дата создания')
     updated_at = models.DateTimeField(auto_now=True, verbose_name='Дата обновления')
     email = models.EmailField(unique=True, verbose_name='Электронная почта')
-    password = models.CharField(max_length=128, verbose_name='Пароль')
+    
+    groups = models.ManyToManyField(
+        'auth.Group',
+        verbose_name='groups',
+        blank=True,
+        help_text='The groups this user belongs to.',
+        related_name='custom_users',
+        related_query_name='custom_user',
+    )
+    user_permissions = models.ManyToManyField(
+        'auth.Permission',
+        verbose_name='user permissions',
+        blank=True,
+        help_text='Specific permissions for this user.',
+        related_name='custom_users',
+        related_query_name='custom_user',
+    )
 
     class Meta:
         verbose_name = 'Пользователь'
@@ -21,9 +37,6 @@ class CustomUser(AbstractUser):
         get_latest_by = 'created_at'
         ordering = ['username']
         indexes = [models.Index(fields=['username'])]
-
-        
-
 
     def __str__(self):
         return self.username
@@ -36,18 +49,18 @@ class UserProfile(models.Model):
     website = models.URLField(null=True, blank=True, verbose_name='Веб-сайт')
     lovest_track= models.ForeignKey('music.Track', null=True, blank=True, on_delete=models.SET_NULL, \
                                      verbose_name='Любимый трек')
-    lovest_artist = models.ForeignKey('music.Artist', null=True, blank=True, on_delete=models.SET_NULL, \
-                                      verbose_name='Любимый артист')
+    lovest_artist = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, \
+                                      related_name='fans', verbose_name='Любимый артист')
     about = models.TextField(null=True, blank=True, verbose_name='Описание профиля')
 
     auditioned_time = models.IntegerField(default=0, verbose_name='Время прослушивания в секундах')
-    favourite_genres = models.ManyToManyField('music.Genre', blank=True, related_name='fans', \
+    favourite_genres = models.ManyToManyField('music.Genre', blank=True, related_name='genre_fans', \
                                               verbose_name='Любимые жанры')
 
-    subscribers = models.ManyToManyField(settings.AUTH_USER_MODEL, blank=True, related_name='subscriptions', \
+    subscribers = models.ManyToManyField(settings.AUTH_USER_MODEL, blank=True, related_name='profile_subscriptions', \
                                          verbose_name='Подписчики')
     
-    playlists = models.ManyToManyField('playlists.Playlist', blank=True, related_name='followers', \
+    playlists = models.ManyToManyField('playlists.Playlist', blank=True, related_name='profile_followers', \
                                        verbose_name='Подписки на плейлисты')
 
     class Meta:
@@ -74,9 +87,9 @@ class UserProfile(models.Model):
 
 class UserSubscription(models.Model):
     subscriber = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
-                                   related_name='subscriptions', verbose_name='Подписчик')
+                                   related_name='user_subscriptions', verbose_name='Подписчик')
     target_user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
-                                    related_name='subscribers', verbose_name='Целевой пользователь')
+                                    related_name='user_subscribers', verbose_name='Целевой пользователь')
     created_at = models.DateTimeField(auto_now_add=True, verbose_name='Дата подписки')
     updated_at = models.DateTimeField(auto_now=True, verbose_name='Дата обновления')
 
@@ -86,7 +99,7 @@ class UserSubscription(models.Model):
 
 class Group(models.Model):
     name = models.CharField(max_length=100, unique=True, verbose_name='Название группы')
-    members = models.ManyToManyField(settings.AUTH_USER_MODEL, related_name='groups',\
+    members = models.ManyToManyField(settings.AUTH_USER_MODEL, related_name='music_groups',\
                                       verbose_name='Участники группы')
     created_at = models.DateTimeField(auto_now_add=True, verbose_name='Дата создания')
     updated_at = models.DateTimeField(auto_now=True, verbose_name='Дата обновления')
