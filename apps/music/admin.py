@@ -62,7 +62,7 @@ class AlbumAdmin(admin.ModelAdmin):
             'fields': ('title', 'artist', 'group', 'cover', 'genre')
         }),
         ('Детали', {
-            'fields': ('release_date', 'description')
+            'fields': ('release_date',)
         }),
     )
     

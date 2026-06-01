@@ -7,6 +7,7 @@ django-extensions==3.2.3  # дополнительные команды manage.p
 werkzeug==3.1.3  # WSGI утилиты для разработки
 
 # Debug & Development
+Werkzeug
 django-debug-toolbar==4.4.6  # панель отладки Django
 
 # Testing Extensions
