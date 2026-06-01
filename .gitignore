@@ -406,3 +406,8 @@ production_settings.py
 # Backup databases
 *.sql
 *.dump
+
+# database
+dev.sqlite3
+
+# End of .gitignore
