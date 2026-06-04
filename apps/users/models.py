@@ -4,6 +4,12 @@ from django.contrib.auth.models import AbstractUser
 from django.core.exceptions import ValidationError
 
 class CustomUser(AbstractUser):
+    ROLES = [
+        ('user', 'Пользователь'),
+        ('admin', 'Администратор'),
+        ('moderator', 'Модератор'),
+        ('guest', 'Гость'),
+    ]
     username = models.CharField(max_length=150, unique=True, verbose_name='Имя пользователя')
     avatar = models.ImageField(upload_to='avatars/', null=True, blank=True, verbose_name='Аватар')
     birth_date = models.DateField(null=True, blank=True, verbose_name='Дата рождения')
@@ -13,6 +19,8 @@ class CustomUser(AbstractUser):
     created_at = models.DateTimeField(auto_now_add=True, verbose_name='Дата создания')
     updated_at = models.DateTimeField(auto_now=True, verbose_name='Дата обновления')
     email = models.EmailField(unique=True, verbose_name='Электронная почта')
+    role = models.CharField(max_length=20, choices=ROLES, default='user', null=True, blank=True, \
+                            verbose_name='Роль пользователя')
     
     groups = models.ManyToManyField(
         'auth.Group',
