@@ -129,6 +129,9 @@ class Comment(models.Model):
         ordering = ['-created_at']
         indexes = [models.Index(fields=['created_at'])]
 
+#я не знаю куда переместить эту штуку поэтому оставлю её тут, так как она связана с \
+# пользователями хоть и косвено
+
 class UserAnalytics(models.Model):
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
     total_listening_time = models.DurationField(default='00:00:00')
@@ -137,8 +140,6 @@ class UserAnalytics(models.Model):
     tracks_discovered = models.PositiveIntegerField(default=0)
     playlists_created = models.PositiveIntegerField(default=0)
 
-#я не знаю куда переместить эту штуку поэтому оставлю её тут, так как она связана с \
-# пользователями хоть и косвено
 class DailyStats(models.Model):
     date = models.DateField(unique=True)
     total_plays = models.PositiveIntegerField(default=0)
