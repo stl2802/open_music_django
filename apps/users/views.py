@@ -1,31 +1,299 @@
-from .models import CustomUser, UserProfile
-from .serializers import CustomUserSerializer, PublicUserSerializer
-from rest_framework.permissions import IsAuthenticated, AllowAny
-from django.contrib.auth import authenticate
+from .models import CustomUser, UserProfile, Group, Comment
+from .serializers import CustomUserSerializer, PublicUserSerializer, \
+    UserProfileSerializer, GroupSerializer, CommentSerializer
+from rest_framework.permissions import IsAuthenticated, AllowAny, BasePermission
 from rest_framework import viewsets, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
-# from .serializers import UserRegistrationSerializer # Ваш сериализатор
 
-class UserViewSet(viewsets.ViewSet):
-    @action(detail=False, methods=['get'], url_path='list', url_name='list')
-    def list(self, request):
-        users = CustomUser.objects.all()
-        serializer = PublicUserSerializer(users, many=True)
-        return Response({"message": "Список пользователей", "users": serializer.data})
 
-    @action(detail=False, methods=['post'], url_path='register', url_name='register')
-    def register(self, request):
+class IsOwnerOrReadOnly(BasePermission):
+    def has_object_permission(self, request, view, obj):
+        if request.method in ['GET', 'HEAD', 'OPTIONS']:
+            return True
         
+        return obj.user == request.user
+
+class IsOwnerGroupOrReadOnly(BasePermission):
+    def has_object_permission(self, request, view, obj):
+        if request.method in ['GET', 'HEAD', 'OPTIONS']:
+            return True
+        
+        return obj.owner == request.user
+
+class UserViewSet(viewsets.ModelViewSet):
+    queryset = CustomUser.objects.all()
+    
+    def get_serializer_class(self):
+        if self.action == 'create':
+            return CustomUserSerializer
+        return PublicUserSerializer
+    
+    def get_permissions(self):
+        if self.action in ['list', 'create']:
+            return [AllowAny()]
+        return [IsAuthenticated()]
+    
+    def create(self, request):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        user = serializer.save()
         return Response(
-            {"message": "Пользователь успешно зарегистрирован"}, 
+            {
+                "message": "Пользователь успешно зарегистрирован",
+                "user": PublicUserSerializer(user).data
+            }, 
             status=status.HTTP_201_CREATED
         )
-    @action(detail=False, methods=['post'], url_path='login', url_name='login')
-    def login(self, request):
-        return Response({"message": "Пользователь успешно вошел в систему"})
     
-    @action(detail=False, methods=['post'], url_path='logout', url_name='logout')
+    @action(detail=False, methods=['post'])
     def logout(self, request):
-        request.user.auth_token.delete()
-        return Response({"message": "Пользователь успешно вышел из системы"})
+        try:
+            from rest_framework_simplejwt.tokens import RefreshToken
+            refresh_token = request.data.get('refresh')
+            
+            if not refresh_token:
+                return Response(
+                    {"error": "Refresh токен не предоставлен"}, 
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+            
+            token = RefreshToken(refresh_token)
+            token.blacklist()
+            
+            return Response({"message": "Успешный выход из системы"})
+            
+        except Exception as e:
+            return Response(
+                {"error": "Ошибка при выходе из системы"}, 
+                status=status.HTTP_400_BAD_REQUEST
+            )
+    
+    @action(detail=False, methods=['get'])
+    def me(self, request):
+        if not request.user.is_authenticated:
+            return Response(
+                {"error": "Требуется аутентификация"}, 
+                status=status.HTTP_401_UNAUTHORIZED
+            )
+        serializer = CustomUserSerializer(request.user)
+        return Response(serializer.data)
+    
+class UserProfileViewSet(viewsets.ModelViewSet):
+    serializer_class = UserProfileSerializer
+    
+    def get_permissions(self):
+        if self.action in ['list', 'retrieve']:
+            return [AllowAny()]
+        elif self.action in ['me', 'update_my_profile','follow', 'unfollow']:
+            return [IsAuthenticated()]
+        else:
+            return [IsAuthenticated(), IsOwnerOrReadOnly()]
+    
+    def get_queryset(self):
+        return UserProfile.objects.select_related('user', 'lovest_track', 'lovest_artist')\
+            .prefetch_related('favourite_genres')
+    
+    @action(detail=False, methods=['get'])
+    def me(self, request):
+        try:
+            profile = request.user.profile
+            serializer = self.get_serializer(profile)
+            return Response(serializer.data)
+        except UserProfile.DoesNotExist:
+            return Response(
+                {"error": "Профиль не найден"}, 
+                status=status.HTTP_404_NOT_FOUND
+            )
+    
+    @action(detail=False, methods=['put', 'patch'])
+    def update_my_profile(self, request):
+        try:
+            profile = request.user.profile
+            serializer = self.get_serializer(profile, data=request.data, partial=True)
+            serializer.is_valid(raise_exception=True)
+            serializer.save()
+            return Response({
+                "message": "Профиль успешно обновлен",
+                "profile": serializer.data
+            })
+        except UserProfile.DoesNotExist:
+            return Response(
+                {"error": "Профиль не найден"}, 
+                status=status.HTTP_404_NOT_FOUND
+            )
+    
+    @action(detail=True, methods=['post'])
+    def follow(self, request, pk=None):
+        target_profile = self.get_object()
+        
+        if target_profile.user == request.user:
+            return Response({"error": "Нельзя подписаться на себя"}, status=400)
+        
+        if request.user in target_profile.subscribers.all():
+            return Response({"error": "Вы уже подписаны"}, status=400)
+        
+        target_profile.subscribers.add(request.user)
+        return Response({"message": f"Подписка на {target_profile.user.username} успешна"})
+    
+    @action(detail=True, methods=['post'])
+    def unfollow(self, request, pk=None):
+        
+        target_profile = self.get_object()
+        
+        if request.user not in target_profile.subscribers.all():
+            return Response({"error": "Вы не подписаны на этого пользователя"}, status=400)
+        
+        target_profile.subscribers.remove(request.user)
+        return Response({"message": f"Отписка от {target_profile.user.username} успешна"})
+    
+class GroupViewSet(viewsets.ModelViewSet):
+    serializer_class = GroupSerializer
+    
+    def get_queryset(self):
+        return Group.objects.select_related('owner').prefetch_related('members')
+    
+    def get_permissions(self):
+        if self.action in ['list', 'retrieve']:
+            return [AllowAny()]
+        elif self.action in ['create']:
+            return [IsAuthenticated()]
+        elif self.action in ['join', 'leave']:
+            return [IsAuthenticated()]
+        else:
+            return [IsAuthenticated(), IsOwnerGroupOrReadOnly()]
+    #сделать по заявкам и по приглашениям, а не по прямому вступлению и удалению из группы, чтобы можно было отправлять уведомления и тд
+    def create(self, request):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        group = serializer.save(owner=request.user)
+        group.members.add(request.user) 
+        return Response(
+            {
+                "message": "Группа успешно создана",
+                "group": GroupSerializer(group).data
+            }, 
+            status=status.HTTP_201_CREATED
+        )
+    
+    def destroy(self, request, *args, **kwargs):
+        group = self.get_object()
+        group_name = group.name
+        # TODO: Отправить уведомления всем участникам
+        response = super().destroy(request, *args, **kwargs)
+        return Response({"message": f"Группа '{group_name}' удалена"}, status=response.status_code)
+    
+    @action(detail=True, methods=['post'])
+    def join(self, request, pk=None):
+        group = self.get_object()
+        
+        if request.user in group.members.all():
+            return Response({"error": "Вы уже состоите в этой группе"}, status=400)
+        
+        group.members.add(request.user)
+        return Response({"message": f"Вы вступили в группу '{group.name}'"})
+    
+    @action(detail=True, methods=['post'])
+    def leave(self, request, pk=None):
+        group = self.get_object()
+        
+        if request.user not in group.members.all():
+            return Response({"error": "Вы не состоите в этой группе"}, status=400)
+        
+        if group.owner == request.user:
+            return Response({"error": "Владелец не может покинуть группу. Удалите группу или передайте права"}, status=400)
+        
+        group.members.remove(request.user)
+        # TODO: Отправить уведомление владельцу
+        return Response({"message": f"Вы покинули группу '{group.name}'"})
+    
+    @action(detail=True, methods=['post'])
+    def kick_member(self, request, pk=None):
+        group = self.get_object()
+        member_id = request.data.get('member_id')
+        
+        if not member_id:
+            return Response({"error": "Не указан member_id"}, status=400)
+        
+        try:
+            from django.contrib.auth import get_user_model
+            User = get_user_model()
+            member = User.objects.get(id=member_id)
+        except User.DoesNotExist:
+            return Response({"error": "Пользователь не найден"}, status=404)
+        
+        if member not in group.members.all():
+            return Response({"error": "Пользователь не является участником группы"}, status=400)
+        
+        if member == group.owner:
+            return Response({"error": "Нельзя удалить владельца"}, status=400)
+        
+        group.members.remove(member)
+        # TODO: Отправить уведомление удаленному участнику
+        return Response({"message": f"Пользователь {member.username} удален из группы"})
+class CommentViewSet(viewsets.ModelViewSet):
+    serializer_class = CommentSerializer
+    
+    def get_permissions(self):
+        if self.action in ['list', 'retrieve']:
+            return [AllowAny()]
+        elif self.action in ['create']:
+            return [IsAuthenticated()]
+        elif self.action in ['like', 'dislike', 'pin']:
+            return [IsAuthenticated()] 
+        else:
+            return [IsAuthenticated(), IsOwnerOrReadOnly()]
+    
+    def get_queryset(self):
+        return Comment.objects.select_related('user').prefetch_related('likes', 'dislikes')
+    
+    @action(detail=True, methods=['post'])
+    def like(self, request, pk=None):
+        comment = self.get_object()
+        
+        if not comment:
+            return Response({"error": "Комментарий не найден"}, status=404)
+        
+        if request.user == comment.user:
+            return Response({"error": "самолайк не залог успеха :/)"}, status=400)
+        
+        if request.user in comment.likes.all():
+            comment.likes.remove(request.user)
+            return Response({"message": "Лайк с комментария удален"},status=200)
+        
+        if request.user in comment.dislikes.all():
+            comment.dislikes.remove(request.user)
+            comment.likes.add(request.user)
+            return Response({"message": "Вы лайкнули этот комментарий"}, status=200)
+        
+        comment.likes.add(request.user)
+        return Response({"message": "Комментарий лайкнут"})
+    
+    @action(detail=True, methods=['post'])
+    def dislike(self, request, pk=None):
+        comment = self.get_object()
+        
+        if not comment:
+            return Response({"error": "Комментарий не найден"}, status=404)
+        
+        if request.user == comment.user:
+            return Response({"error": "не дизлайкай себя ты в натуре красавчик"}, status=400)
+        
+        if request.user in comment.likes.all():
+            comment.likes.remove(request.user)
+            comment.dislikes.add(request.user)
+            return Response({"error": "Вы дизлайкнули этот комментарий"}, status=200)
+        comment.dislikes.add(request.user)
+        return Response({"message": "Вы дизлайкнули этот комментарий"}, status=200)
+    @action(detail=True, methods=['post'])
+    def pin(self, request, pk=None):
+        comment = self.get_object()
+        
+        if comment.user != request.user:
+            return Response({"error": "Только автор может закреплять комментарий"}, status=403)
+        
+        comment.pinned = not comment.pinned
+        comment.save(update_fields=['pinned', 'updated_at'])
+        
+        message = "Комментарий закреплен" if comment.pinned else "Комментарий откреплен"
+        return Response({"message": message}, status=200)

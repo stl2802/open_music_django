@@ -107,6 +107,8 @@ class UserSubscription(models.Model):
 
 class Group(models.Model):
     name = models.CharField(max_length=100, unique=True, verbose_name='Название группы')
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, \
+                              related_name='owned_groups', verbose_name='Владелец группы')
     members = models.ManyToManyField(settings.AUTH_USER_MODEL, related_name='music_groups',\
                                       verbose_name='Участники группы')
     created_at = models.DateTimeField(auto_now_add=True, verbose_name='Дата создания')
@@ -119,6 +121,10 @@ class Comment(models.Model):
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, \
                              related_name='comments', verbose_name='Пользователь')
     content = models.TextField(verbose_name='Содержание комментария')
+    likes = models.ManyToManyField(settings.AUTH_USER_MODEL, blank=True, \
+                                   related_name='liked_comments', verbose_name='Лайки')
+    dislikes = models.ManyToManyField(settings.AUTH_USER_MODEL, blank=True, \
+                                      related_name='disliked_comments', verbose_name='Дизлайки')
     created_at = models.DateTimeField(auto_now_add=True, verbose_name='Дата создания')
     updated_at = models.DateTimeField(auto_now=True, verbose_name='Дата обновления')
     pinned = models.BooleanField(default=False, verbose_name='Закрепленный комментарий')

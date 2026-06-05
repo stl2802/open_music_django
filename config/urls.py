@@ -16,6 +16,7 @@ Including another URLconf
 """
 from django.contrib import admin
 from django.urls import path, include
+from django.conf import settings
 from rest_framework_simplejwt.views import (
     TokenObtainPairView,
     TokenRefreshView,
@@ -29,4 +30,12 @@ urlpatterns = [
         path('refresh/', TokenRefreshView.as_view(), name='token_refresh'),
         path('verify/', TokenVerifyView.as_view(), name='token_verify'),
     ])),
+    path('', include('apps.users.urls')),
 ]
+
+# DRF browsable API только в DEBUG режиме
+if settings.DEBUG:
+    from django.conf import settings
+    urlpatterns += [
+        path('api-auth/', include('rest_framework.urls')),
+    ]
