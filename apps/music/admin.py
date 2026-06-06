@@ -53,13 +53,13 @@ class AlbumAdmin(admin.ModelAdmin):
         'genre', 'get_tracks_count', 'created_at'
     )
     list_filter = ('genre', 'release_date', 'created_at')
-    search_fields = ('title', 'artist__username', 'group__name')
+    search_fields = ('title', 'artist__username', 'band__name')
     date_hierarchy = 'release_date'
     inlines = [TrackInline]
     
     fieldsets = (
         ('Основная информация', {
-            'fields': ('title', 'artist', 'group', 'cover', 'genre')
+            'fields': ('title', 'artist', 'band', 'cover', 'genre')
         }),
         ('Детали', {
             'fields': ('release_date',)
@@ -115,7 +115,7 @@ class TrackAdmin(admin.ModelAdmin):
     
     fieldsets = (
         ('Основная информация', {
-            'fields': ('title', 'artist', 'group', 'album', 'genre')
+            'fields': ('title', 'artist', 'band', 'album', 'genre')
         }),
         ('Метаданные', {
             'fields': ('duration', 'bitrate', 'file_size', 'file_type')
@@ -135,8 +135,8 @@ class TrackAdmin(admin.ModelAdmin):
                 obj.artist.username,
                 'Артист' if obj.artist.is_artist else 'Пользователь'
             )
-        elif obj.group:
-            return format_html('<strong>Группа:</strong> {}', obj.group.name)
+        elif obj.band:
+            return format_html('<strong>Группа:</strong> {}', obj.band.name)
         return 'Не указан'
     get_artist_info.short_description = 'Исполнитель'
     

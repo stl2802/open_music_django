@@ -1,6 +1,7 @@
+from django.db.models import Count, Exists, OuterRef
 from rest_framework import serializers
-from .models import CustomUser, UserProfile, Group, Comment
-
+from rest_framework.validators import UniqueValidator
+from .models import CustomUser, UserProfile, Band, Comment
 
 class CustomUserSerializer(serializers.ModelSerializer):
     password = serializers.CharField(
@@ -9,9 +10,24 @@ class CustomUserSerializer(serializers.ModelSerializer):
         style={'input_type': 'password'},
         min_length=8
     )
+    username = serializers.CharField(
+        max_length=150,
+        validators=[
+            UniqueValidator(
+                queryset=CustomUser.objects.all(),
+                message="Пользователь с таким именем уже существует."
+            )
+        ]
+    )
     email = serializers.EmailField(
         required=True,
-        style={'input_type': 'email', 'placeholder': 'example@mail.com'}
+        style={'input_type': 'email', 'placeholder': 'example@mail.com'},
+        validators=[
+            UniqueValidator(
+                queryset=CustomUser.objects.all(),
+                message="Пользователь с таким email уже существует."
+            )
+        ]
     )
     birth_date = serializers.DateField(
         required=False,
@@ -32,39 +48,6 @@ class CustomUserSerializer(serializers.ModelSerializer):
             'email': {'required': True},
             'username': {'required': True},
         }
-    def validate_username(self, value):
-        request = self.context.get('request')
-        
-        if request:
-            user_agent = request.META.get('HTTP_USER_AGENT', '')
-            
-            bot_keywords = ['bot']
-            
-            if any(keyword.lower() in user_agent.lower() for keyword in bot_keywords):
-                raise serializers.ValidationError(
-                    "Регистрация через боты запрещена. Используйте браузер."
-                )
-            
-            if not user_agent.strip():
-                raise serializers.ValidationError(
-                    "Некорректный браузер. Попробуйте другой."
-                )
-        
-        if CustomUser.objects.filter(username=value).exists():
-            raise serializers.ValidationError(
-                "Пользователь с таким именем уже существует."
-            )
-        
-        return value
-    
-    def validate_email(self, value):
-        if CustomUser.objects.filter(email=value).exists():
-            raise serializers.ValidationError(
-                "Пользователь с таким email уже существует."
-            )
-        
-        return value
-    
     def create(self, validated_data):
 
         password = validated_data.pop('password')
@@ -104,12 +87,12 @@ class UserProfileSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = ['id', 'created_at', 'updated_at','user_username']
 
-class GroupSerializer(serializers.ModelSerializer):
+class BandSerializer(serializers.ModelSerializer):
     owner_username = serializers.CharField(source='owner.username', read_only=True)
     members_count = serializers.SerializerMethodField()
     
     class Meta:
-        model = Group
+        model = Band
         fields = ['id', 'name', 'owner', 'owner_username', 'members_count', 'created_at', 'updated_at']
         read_only_fields = ['id', 'owner', 'owner_username', 'created_at', 'updated_at']
     
@@ -118,10 +101,10 @@ class GroupSerializer(serializers.ModelSerializer):
 
 class CommentSerializer(serializers.ModelSerializer):
     user_username = serializers.CharField(source='user.username', read_only=True)
-    likes_count = serializers.SerializerMethodField()
-    dislikes_count = serializers.SerializerMethodField()
-    is_liked = serializers.SerializerMethodField()
-    is_disliked = serializers.SerializerMethodField()
+    likes_count = serializers.IntegerField(read_only=True)
+    dislikes_count = serializers.IntegerField(read_only=True)
+    is_liked = serializers.BooleanField(read_only=True)
+    is_disliked = serializers.BooleanField(read_only=True)
 
     class Meta:
         model = Comment
@@ -129,21 +112,3 @@ class CommentSerializer(serializers.ModelSerializer):
                   'likes_count', 'dislikes_count', 'is_liked', 'is_disliked',
                   'created_at', 'updated_at']
         read_only_fields = ['id', 'user', 'user_username', 'created_at', 'updated_at']
-    
-    def get_likes_count(self, obj):
-        return obj.likes.count()
-    
-    def get_dislikes_count(self, obj):
-        return obj.dislikes.count()
-    
-    def get_is_liked(self, obj):
-        request = self.context.get('request')
-        if request and request.user.is_authenticated:
-            return request.user in obj.likes.all()
-        return False
-    
-    def get_is_disliked(self, obj):
-        request = self.context.get('request')
-        if request and request.user.is_authenticated:
-            return request.user in obj.dislikes.all()
-        return False

@@ -202,14 +202,14 @@ class Command(BaseCommand):
     
     def create_albums(self, count, genres):
         from apps.music.models import Album
-        from apps.users.models import CustomUser, Group
+        from apps.users.models import CustomUser, Band
         
         self.stdout.write(f'Создаю {count} альбомов...')
         
         artists = list(CustomUser.objects.filter(is_artist=True))
-        groups = list(Group.objects.all())
+        bands = list(Band.objects.all())
         
-        if not artists and not groups:
+        if not artists and not bands:
             self.stdout.write('Нет артистов или групп для создания альбомов')
             return []
         
@@ -235,19 +235,19 @@ class Command(BaseCommand):
                 counter += 1
             album_names.add(name)
 
-            if artists and groups:
+            if artists and bands:
                 if random.choice([True, False]):
                     artist = random.choice(artists)
                     group = None
                 else:
                     artist = None
-                    group = random.choice(groups)
+                    group = random.choice(bands)
             elif artists:
                 artist = random.choice(artists)
                 group = None
             else:
                 artist = None
-                group = random.choice(groups)
+                group = random.choice(bands)
             
             album = Album(
                 title=name,
@@ -272,12 +272,12 @@ class Command(BaseCommand):
     
     def create_tracks(self, count, albums, genres):
         from apps.music.models import Track
-        from apps.users.models import CustomUser, Group
+        from apps.users.models import CustomUser, Band
         
         self.stdout.write(f'Создаем {count} треков')
         
         artists = list(CustomUser.objects.filter(is_artist=True))
-        groups = list(Group.objects.all())
+        bands = list(Band.objects.all())
         albums_list = list(albums)
         
         tracks = []
@@ -303,19 +303,19 @@ class Command(BaseCommand):
                 counter += 1
             track_names.add(name)
             
-            if artists and groups:
+            if artists and bands:
                 if random.choice([True, False]):
                     artist = random.choice(artists)
                     group = None
                 else:
                     artist = None
-                    group = random.choice(groups)
+                    group = random.choice(bands)
             elif artists:
                 artist = random.choice(artists)
                 group = None
-            elif groups:
+            elif bands:
                 artist = None
-                group = random.choice(groups)
+                group = random.choice(bands)
             else:
                 artist = None
                 group = None

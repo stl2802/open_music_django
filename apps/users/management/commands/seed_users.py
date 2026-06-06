@@ -75,13 +75,13 @@ class Command(BaseCommand):
             raise
     
     def flush_data(self):
-        from apps.users.models import CustomUser, UserProfile, UserSubscription, Group, Comment
+        from apps.users.models import CustomUser, UserProfile, UserSubscription, Band, Comment
         
         self.stdout.write('Очищаю существующие данные...')
         
         Comment.objects.all().delete()
         UserSubscription.objects.all().delete()
-        Group.objects.all().delete()
+        Band.objects.all().delete()
         UserProfile.objects.all().delete()
         CustomUser.objects.all().delete()
         
@@ -153,7 +153,7 @@ class Command(BaseCommand):
         self.stdout.write(f'Создано {len(profiles)} профилей')
     
     def create_groups(self, users):
-        from apps.users.models import Group
+        from apps.users.models import Band
         
         artists = [user for user in users if user.is_artist]
         if not artists:
@@ -165,14 +165,16 @@ class Command(BaseCommand):
         
         groups = []
         for i in range(groups_count):
-            group = Group(
+            owner = random.choice(artists)
+            group = Band(
                 name=f"{self.fake.word().title()} {random.choice(['Band', 'Group', 'Collective', 'Ensemble'])}",
+                owner=owner
             )
             groups.append(group)
         
-        created_groups = Group.objects.bulk_create(groups)
+        created_groups = Band.objects.bulk_create(groups)
         
-        for group in Group.objects.filter(id__in=[g.id for g in created_groups]):
+        for group in Band.objects.filter(id__in=[g.id for g in created_groups]):
             members_count = random.randint(2, min(5, len(artists)))
             members = random.sample(artists, members_count)
             group.members.set(members)

@@ -21,7 +21,7 @@ class Album(models.Model):
     title = models.CharField(max_length=200, verbose_name='Название альбома')
     artist = models.ForeignKey('users.CustomUser', null=True, blank=True, on_delete=models.CASCADE, \
                                related_name='albums', verbose_name='Артист')
-    group = models.ForeignKey('users.Group', null=True, blank=True, on_delete=models.CASCADE, \
+    group = models.ForeignKey('users.Band', null=True, blank=True, on_delete=models.CASCADE, \
                               related_name='albums', verbose_name='Группа')
     cover = models.ImageField(upload_to='album_covers/', null=True, blank=True, verbose_name='Обложка')
     release_date = models.DateField(null=True, blank=True, verbose_name='Дата релиза')
@@ -43,7 +43,7 @@ class Track(models.Model):
     title = models.CharField(max_length=200, verbose_name='Название трека')
     artist = models.ForeignKey('users.CustomUser', null=True, blank=True, on_delete=models.CASCADE, \
                                related_name='tracks', verbose_name='Артист')
-    group = models.ForeignKey('users.Group', null=True, blank=True, on_delete=models.CASCADE, \
+    group = models.ForeignKey('users.Band', null=True, blank=True, on_delete=models.CASCADE, \
                              related_name='tracks', verbose_name='Группа')
     album = models.ForeignKey(Album, on_delete=models.CASCADE, null=True, blank=True, related_name='tracks', verbose_name='Альбом')
     duration = models.DurationField(null=True, blank=True, verbose_name='Длительность')

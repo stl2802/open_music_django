@@ -44,7 +44,6 @@ class CustomUser(AbstractUser):
         verbose_name_plural = 'Пользователи'
         get_latest_by = 'created_at'
         ordering = ['username']
-        indexes = [models.Index(fields=['username'])]
 
     def __str__(self):
         return self.username
@@ -70,15 +69,15 @@ class UserProfile(models.Model):
     
     playlists = models.ManyToManyField('playlists.Playlist', blank=True, related_name='profile_followers', \
                                        verbose_name='Подписки на плейлисты')
+    
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name='Дата создания')
+    updated_at = models.DateTimeField(auto_now=True, verbose_name='Дата обновления')
 
     class Meta:
         verbose_name = 'Профиль пользователя'
         verbose_name_plural = 'Профили пользователей'
         ordering = ['user']
         indexes = [models.Index(fields=['user'])]
-        constraints = [
-            models.UniqueConstraint(fields=['user'], name='unique_user_profile')
-        ]
     
     def __str__(self):
         return f'Профиль {self.user.username}'
@@ -105,7 +104,7 @@ class UserSubscription(models.Model):
         return f'{self.subscriber.username} -> {self.target_user.username}'
     
 
-class Group(models.Model):
+class Band(models.Model):
     name = models.CharField(max_length=100, unique=True, verbose_name='Название группы')
     owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, \
                               related_name='owned_groups', verbose_name='Владелец группы')
@@ -135,8 +134,7 @@ class Comment(models.Model):
         ordering = ['-created_at']
         indexes = [models.Index(fields=['created_at'])]
 
-#я не знаю куда переместить эту штуку поэтому оставлю её тут, так как она связана с \
-# пользователями хоть и косвено
+#в приложение аналитики ну и дублированные поля убрать
 
 class UserAnalytics(models.Model):
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)

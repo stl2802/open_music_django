@@ -96,14 +96,14 @@ class Command(BaseCommand):
 
     def clear_users_data(self):
         from apps.users.models import (
-            Comment, UserSubscription, Group, UserProfile, CustomUser
+            Comment, UserSubscription, Band, UserProfile, CustomUser
         )
         
         self.stdout.write('Очищаем данные пользователей...')
         
         Comment.objects.all().delete()
         UserSubscription.objects.all().delete()
-        Group.objects.all().delete()
+        Band.objects.all().delete()
         UserProfile.objects.all().delete()
         CustomUser.objects.all().delete()
         

@@ -1,6 +1,7 @@
-from .models import CustomUser, UserProfile, Group, Comment
+from django.db.models import Count, Exists, OuterRef
+from .models import CustomUser, UserProfile, Band, Comment
 from .serializers import CustomUserSerializer, PublicUserSerializer, \
-    UserProfileSerializer, GroupSerializer, CommentSerializer
+    UserProfileSerializer, BandSerializer, CommentSerializer
 from rest_framework.permissions import IsAuthenticated, AllowAny, BasePermission
 from rest_framework import viewsets, status
 from rest_framework.decorators import action
@@ -14,7 +15,7 @@ class IsOwnerOrReadOnly(BasePermission):
         
         return obj.user == request.user
 
-class IsOwnerGroupOrReadOnly(BasePermission):
+class IsOwnerBandOrReadOnly(BasePermission):
     def has_object_permission(self, request, view, obj):
         if request.method in ['GET', 'HEAD', 'OPTIONS']:
             return True
@@ -147,11 +148,11 @@ class UserProfileViewSet(viewsets.ModelViewSet):
         target_profile.subscribers.remove(request.user)
         return Response({"message": f"Отписка от {target_profile.user.username} успешна"})
     
-class GroupViewSet(viewsets.ModelViewSet):
-    serializer_class = GroupSerializer
+class BandViewSet(viewsets.ModelViewSet):
+    serializer_class = BandSerializer
     
     def get_queryset(self):
-        return Group.objects.select_related('owner').prefetch_related('members')
+        return Band.objects.select_related('owner').prefetch_related('members')
     
     def get_permissions(self):
         if self.action in ['list', 'retrieve']:
@@ -161,7 +162,7 @@ class GroupViewSet(viewsets.ModelViewSet):
         elif self.action in ['join', 'leave']:
             return [IsAuthenticated()]
         else:
-            return [IsAuthenticated(), IsOwnerGroupOrReadOnly()]
+            return [IsAuthenticated(), IsOwnerBandOrReadOnly()]
     #сделать по заявкам и по приглашениям, а не по прямому вступлению и удалению из группы, чтобы можно было отправлять уведомления и тд
     def create(self, request):
         serializer = self.get_serializer(data=request.data)
@@ -171,7 +172,7 @@ class GroupViewSet(viewsets.ModelViewSet):
         return Response(
             {
                 "message": "Группа успешно создана",
-                "group": GroupSerializer(group).data
+                "group": BandSerializer(group).data
             }, 
             status=status.HTTP_201_CREATED
         )
@@ -245,7 +246,32 @@ class CommentViewSet(viewsets.ModelViewSet):
             return [IsAuthenticated(), IsOwnerOrReadOnly()]
     
     def get_queryset(self):
-        return Comment.objects.select_related('user').prefetch_related('likes', 'dislikes')
+        queryset = Comment.objects.select_related('user').annotate(
+            likes_count=Count('likes', distinct=True),
+            dislikes_count=Count('dislikes', distinct=True)
+        )
+        
+        if self.request and self.request.user.is_authenticated:
+            queryset = queryset.annotate(
+                is_liked=Exists(
+                    Comment.likes.through.objects.filter(
+                        comment_id=OuterRef('pk'), 
+                        customuser_id=self.request.user.id
+                    )
+                ),
+                is_disliked=Exists(
+                    Comment.dislikes.through.objects.filter(
+                        comment_id=OuterRef('pk'), 
+                        customuser_id=self.request.user.id
+                    )
+                )
+            )
+        else:
+            queryset = queryset.extra(
+                select={'is_liked': 'FALSE', 'is_disliked': 'FALSE'}
+            )
+            
+        return queryset
     
     @action(detail=True, methods=['post'])
     def like(self, request, pk=None):

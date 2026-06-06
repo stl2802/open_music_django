@@ -4,7 +4,7 @@ from django.utils.html import format_html
 from django.urls import reverse
 from django.utils.safestring import mark_safe
 from .models import (
-    CustomUser, UserProfile, UserSubscription, Group, Comment,
+    CustomUser, UserProfile, UserSubscription, Band, Comment,
     UserAnalytics, DailyStats, PlaybackSession, TrackAnalytics
 )
 
@@ -133,8 +133,8 @@ class UserSubscriptionAdmin(admin.ModelAdmin):
     get_target_type.short_description = 'Тип цели'
 
 
-@admin.register(Group)
-class GroupAdmin(admin.ModelAdmin):
+@admin.register(Band)
+class BandAdmin(admin.ModelAdmin):
     list_display = ('name', 'get_members_count', 'created_at')
     search_fields = ('name',)
     filter_horizontal = ('members',)

@@ -148,3 +148,13 @@ OAUTH2. Настройте аутентификацию пользователе
 **для прода**
 убрать все от дебага
 убрать все для отладки
+
+
+**сейчас**
+
+**commit**
+repair:grop_to_band;optimaze_commentviewset;customvalidagte_to_quuevalidator
+
+**в будущем - защита от ботов**
+- Внедрить reCAPTCHA v3 для регистрации и критичных операций
+- Заменить наивную проверку User-Agent на behavioral analysis
