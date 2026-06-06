@@ -153,7 +153,7 @@ OAUTH2. Настройте аутентификацию пользователе
 **сейчас**
 
 **commit**
-repair:grop_to_band;optimaze_commentviewset;customvalidagte_to_quuevalidator
+
 
 **в будущем - защита от ботов**
 - Внедрить reCAPTCHA v3 для регистрации и критичных операций

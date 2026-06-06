@@ -168,7 +168,14 @@ class BandViewSet(viewsets.ModelViewSet):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         group = serializer.save(owner=request.user)
-        group.members.add(request.user) 
+        members = request.data.get('members', [])
+        group.members.add(request.user)
+        for member_id in members:
+            try:
+                member = CustomUser.objects.get(id=member_id)
+                group.members.add(member)
+            except CustomUser.DoesNotExist:
+                pass
         return Response(
             {
                 "message": "Группа успешно создана",
@@ -217,10 +224,8 @@ class BandViewSet(viewsets.ModelViewSet):
             return Response({"error": "Не указан member_id"}, status=400)
         
         try:
-            from django.contrib.auth import get_user_model
-            User = get_user_model()
-            member = User.objects.get(id=member_id)
-        except User.DoesNotExist:
+            member = CustomUser.objects.get(id=member_id)
+        except CustomUser.DoesNotExist:
             return Response({"error": "Пользователь не найден"}, status=404)
         
         if member not in group.members.all():
