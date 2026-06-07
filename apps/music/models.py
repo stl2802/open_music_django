@@ -8,6 +8,9 @@ class Genre(models.Model):
     parent = models.ForeignKey('self', null=True, blank=True, on_delete=models.SET_NULL, \
                                related_name='subgenres', verbose_name='Родительский жанр')
 
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name='Дата создания')
+    updated_at = models.DateTimeField(auto_now=True, verbose_name='Дата обновления')
+
     class Meta:
         verbose_name = 'Жанр'
         verbose_name_plural = 'Жанры'
@@ -24,6 +27,7 @@ class Album(models.Model):
     group = models.ForeignKey('users.Band', null=True, blank=True, on_delete=models.CASCADE, \
                               related_name='albums', verbose_name='Группа')
     cover = models.ImageField(upload_to='album_covers/', null=True, blank=True, verbose_name='Обложка')
+    tracks = models.ManyToManyField('Track', related_name='albums', verbose_name='Треки')
     release_date = models.DateField(null=True, blank=True, verbose_name='Дата релиза')
     genre = models.ForeignKey(Genre, on_delete=models.SET_NULL, null=True, blank=True, \
                               related_name='albums', verbose_name='Жанр')
@@ -52,10 +56,9 @@ class Track(models.Model):
     bitrate = models.IntegerField(null=True, blank=True, verbose_name='Битрейт')
     genre = models.ForeignKey(Genre, on_delete=models.SET_NULL, null=True, blank=True, \
                                 related_name='tracks', verbose_name='Жанр')
+    files = models.ManyToManyField('TrackFile', related_name='tracks', verbose_name='Файлы трека')
     file_size = models.PositiveIntegerField(null=True, blank=True, verbose_name='Размер файла')
     file_type = models.CharField(max_length=10, null=True, blank=True, verbose_name='Тип файла')
-    # Убрали ManyToMany с through - используем отдельные модели
-    # likes, dislikes, comments - вычисляем через аннотации
     status = models.CharField(max_length=20, default='draft', verbose_name='Статус публикации')
     release_date = models.DateField(null=True, blank=True, verbose_name='Дата релиза')
     is_explicit = models.BooleanField(default=False, verbose_name='Является ли трек с нецензурной лексикой')
@@ -90,6 +93,9 @@ class TrackFile(models.Model):
     file_size = models.PositiveIntegerField(verbose_name='Размер файла (байты)')
     bitrate = models.PositiveIntegerField(null=True, blank=True)
     is_primary = models.BooleanField(default=False, verbose_name='Основной файл')
+    
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name='Дата создания')
+    updated_at = models.DateTimeField(auto_now=True, verbose_name='Дата обновления')
 
     def __str__(self):
         return f'{self.track.title} - {self.quality} - {self.format}'
@@ -139,6 +145,7 @@ class TrackDislike(models.Model):
 
     def __str__(self):
         return f'{self.user.username} дизлайкнул трек {self.track.title}'
+
 
 class TrackComment(models.Model):
     track = models.ForeignKey(Track, on_delete=models.CASCADE, verbose_name='Трек')
