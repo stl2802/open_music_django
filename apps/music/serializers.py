@@ -1,6 +1,6 @@
 from rest_framework import serializers
 from rest_framework.validators import UniqueValidator
-from .models import Track, Album, Genre, TrackFile,TrackPlay
+from .models import Track, Album, Genre, TrackFile,TrackPlay,TrackComment,TrackLike,TrackDisLike
 
 class GenreSerializer(serializers.ModelSerializer):
     class Meta:
@@ -262,7 +262,7 @@ class TrackDislikeSerializer(serializers.ModelSerializer):
     track_artist = serializers.CharField(source='track.artist.username', read_only=True)
     
     class Meta:
-        model = TrackDislike
+        model = TrackDisLike
         fields = ['id', 'user_id', 'user_name', 'track_id', 'track_title', 
                   'track_artist', 'created_at']
         extra_kwargs = {

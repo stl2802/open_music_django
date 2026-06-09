@@ -70,7 +70,8 @@ class FavoriteTrack(models.Model):
     added_at = models.DateTimeField(auto_now_add=True, verbose_name='Дата добавления в избранное')
 
     volume_level = models.FloatField(
-        default=1.0, 
+        null=True, 
+        blank=True,
         validators=[MinValueValidator(0.0), MaxValueValidator(2.0)],
         verbose_name='Уровень громкости'
     )

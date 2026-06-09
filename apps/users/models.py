@@ -2,6 +2,7 @@ from django.conf import settings
 from django.db import models
 from django.contrib.auth.models import AbstractUser
 from django.core.exceptions import ValidationError
+from django.core.validators import MinValueValidator, MaxValueValidator
 
 class CustomUser(AbstractUser):
     ROLES = [
@@ -156,9 +157,16 @@ class PlaybackSession(models.Model):
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
     track = models.ForeignKey('music.Track', on_delete=models.CASCADE)
     started_at = models.DateTimeField(auto_now_add=True)
+    ended_at = models.DateTimeField(null=True, blank=True, verbose_name='Время окончания')
     duration_listened = models.DurationField() 
     completed = models.BooleanField(default=False)
     source = models.CharField(max_length=50)
+    final_volume = models.FloatField(
+        null=True, 
+        blank=True,
+        validators=[MinValueValidator(0.0), MaxValueValidator(2.0)],
+        verbose_name='Итоговая громкость'
+    )
 
 class TrackAnalytics(models.Model):
     track = models.OneToOneField('music.Track', on_delete=models.CASCADE)

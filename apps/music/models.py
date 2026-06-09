@@ -107,7 +107,6 @@ class TrackPlay(models.Model):
     track = models.ForeignKey(Track, on_delete=models.CASCADE, verbose_name='Трек')
     user = models.ForeignKey('users.CustomUser', on_delete=models.CASCADE, verbose_name='Пользователь')
     played_at = models.DateTimeField(auto_now_add=True, verbose_name='Дата воспроизведения')
-    volume = models.FloatField(null=True, blank=True, verbose_name='Громкость воспроизведения')
 
     class Meta:
         verbose_name = 'Воспроизведение трека'
