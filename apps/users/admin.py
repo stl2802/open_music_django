@@ -66,7 +66,7 @@ class UserProfileInline(admin.StackedInline):
     """Инлайн для профиля пользователя"""
     model = UserProfile
     extra = 0
-    fields = ('bio', 'location', 'website', 'about','lovest_track', 'lovest_artist', 'auditioned_time')
+    fields = ('bio', 'location', 'website', 'about','lovest_track', 'lovest_artist')
     
 
 @admin.register(UserProfile)
@@ -74,8 +74,7 @@ class UserProfileAdmin(admin.ModelAdmin):
     """Админка профилей пользователей"""
     
     list_display = (
-        'user', 'get_user_type', 'location', 'get_listening_time', 
-        'get_favorite_genres_count', 'get_subscribers_count'
+        'user', 'get_user_type', 'location', 'get_favorite_genres_count'
     )
     list_filter = ('user__is_artist', 'user__is_verified')
     search_fields = ('user__username', 'user__email', 'location', 'bio')
@@ -87,12 +86,9 @@ class UserProfileAdmin(admin.ModelAdmin):
         ('Предпочтения', {
             'fields': ('lovest_track', 'lovest_artist', 'favourite_genres')
         }),
-        ('Статистика', {
-            'fields': ('auditioned_time', 'subscribers', 'playlists')
-        }),
     )
     
-    filter_horizontal = ('favourite_genres', 'subscribers', 'playlists')
+    filter_horizontal = ('favourite_genres',)
     
     def get_user_type(self, obj):
         """Тип пользователя"""
@@ -101,21 +97,10 @@ class UserProfileAdmin(admin.ModelAdmin):
         return 'Слушатель'
     get_user_type.short_description = 'Тип'
     
-    def get_listening_time(self, obj):
-        """Время прослушивания в часах"""
-        hours = obj.auditioned_time // 3600
-        return f'{hours} ч.'
-    get_listening_time.short_description = 'Время прослушивания'
-    
     def get_favorite_genres_count(self, obj):
         """Количество любимых жанров"""
         return obj.favourite_genres.count()
     get_favorite_genres_count.short_description = 'Жанров'
-    
-    def get_subscribers_count(self, obj):
-        """Количество подписчиков"""
-        return obj.subscribers.count()
-    get_subscribers_count.short_description = 'Подписчиков'
 
 
 @admin.register(UserSubscription)

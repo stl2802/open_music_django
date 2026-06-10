@@ -2,7 +2,7 @@ from django.contrib import admin
 from django.utils.html import format_html
 from .models import (
     Playlist, PlaylistTrack, PlaylistFollow, 
-    PlaylistCategory, FavoriteTrack, RecentlyPlayed
+    PlaylistCategory, FavoriteTrack
 )
 
 
@@ -97,7 +97,7 @@ class PlaylistTrackAdmin(admin.ModelAdmin):
     def get_track_info(self, obj):
         """Информация о треке"""
         return format_html(
-            '<strong>{}</strong><br><small>👤 {}</small>',
+            '<strong>{}</strong><br><small> {}</small>',
             obj.track.title,
             obj.track.artist.username if obj.track.artist else 'Неизвестен'
         )
@@ -116,7 +116,7 @@ class PlaylistFollowAdmin(admin.ModelAdmin):
     def get_playlist_info(self, obj):
         """Информация о плейлисте"""
         return format_html(
-            '<strong>{}</strong><br><small>👤 {} | 🎵 {} треков</small>',
+            '<strong>{}</strong><br><small>{} | {} треков</small>',
             obj.playlist.title,
             obj.playlist.owner.username,
             obj.playlist.tracks.count()
@@ -150,7 +150,7 @@ class FavoriteTrackAdmin(admin.ModelAdmin):
     def get_track_info(self, obj):
         """Информация о треке"""
         return format_html(
-            '<strong>{}</strong><br><small>👤 {} | 🔊 {}%</small>',
+            '<strong>{}</strong><br><small>{} | {}%</small>',
             obj.track.title,
             obj.track.artist.username if obj.track.artist else 'Неизвестен',
             int(obj.volume_level * 100)
@@ -165,34 +165,3 @@ class FavoriteTrackAdmin(admin.ModelAdmin):
         self.message_user(request, f'Громкость сброшена для {updated} треков.')
     reset_volume.short_description = 'Сбросить громкость'
 
-
-@admin.register(RecentlyPlayed)
-class RecentlyPlayedAdmin(admin.ModelAdmin):
-    """Админка недавно прослушанных треков"""
-    
-    list_display = ('user', 'track', 'get_track_info', 'played_at')
-    list_filter = ('played_at',)
-    search_fields = ('user__username', 'track__title', 'track__artist__username')
-    date_hierarchy = 'played_at'
-    
-    def get_track_info(self, obj):
-        """Информация о треке"""
-        return format_html(
-            '<strong>{}</strong><br><small>👤 {}</small>',
-            obj.track.title,
-            obj.track.artist.username if obj.track.artist else 'Неизвестен'
-        )
-    get_track_info.short_description = 'Трек'
-    
-    actions = ['clear_history']
-    
-    def clear_history(self, request, queryset):
-        """Очистить историю"""
-        count = queryset.count()
-        queryset.delete()
-        self.message_user(request, f'Удалено {count} записей из истории.')
-    clear_history.short_description = 'Очистить историю'
-    
-    def has_add_permission(self, request):
-        """Запрещаем ручное добавление"""
-        return False

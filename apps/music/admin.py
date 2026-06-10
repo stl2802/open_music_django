@@ -3,7 +3,7 @@ from django.utils.html import format_html
 from django.utils.safestring import mark_safe
 from django.urls import reverse
 from .models import (
-    Genre, Album, Track, TrackFile, TrackPlay, TrackLike,
+    Genre, Album, Track, TrackFile, TrackLike,
     TrackDislike, TrackComment
 )
 
@@ -53,13 +53,13 @@ class AlbumAdmin(admin.ModelAdmin):
         'genre', 'get_tracks_count', 'created_at'
     )
     list_filter = ('genre', 'release_date', 'created_at')
-    search_fields = ('title', 'artist__username', 'band__name')
+    search_fields = ('title', 'artist__username', 'group__name')
     date_hierarchy = 'release_date'
     inlines = [TrackInline]
     
     fieldsets = (
         ('Основная информация', {
-            'fields': ('title', 'artist', 'band', 'cover', 'genre')
+            'fields': ('title', 'artist', 'group', 'cover', 'genre')
         }),
         ('Детали', {
             'fields': ('release_date',)
@@ -80,24 +80,6 @@ class AlbumAdmin(admin.ModelAdmin):
         """Количество треков в альбоме"""
         return obj.tracks.count()
     get_tracks_count.short_description = 'Треков'
-    
-    actions = ['mark_as_single', 'mark_as_album']
-    
-    def mark_as_single(self, request, queryset):
-        """Пометить как сингл"""
-        for album in queryset:
-            album.album_type = 'single'
-            album.save()
-        self.message_user(request, f'{queryset.count()} альбомов помечены как синглы.')
-    mark_as_single.short_description = 'Пометить как сингл'
-    
-    def mark_as_album(self, request, queryset):
-        """Пометить как альбом"""
-        for album in queryset:
-            album.album_type = 'album'
-            album.save()
-        self.message_user(request, f'{queryset.count()} альбомов помечены как альбомы.')
-    mark_as_album.short_description = 'Пометить как альбом'
 
 
 @admin.register(Track)
@@ -115,7 +97,7 @@ class TrackAdmin(admin.ModelAdmin):
     
     fieldsets = (
         ('Основная информация', {
-            'fields': ('title', 'artist', 'band', 'album', 'genre')
+            'fields': ('title', 'artist', 'group', 'album', 'genre')
         }),
         ('Метаданные', {
             'fields': ('duration', 'bitrate', 'file_size', 'file_type')
@@ -135,8 +117,8 @@ class TrackAdmin(admin.ModelAdmin):
                 obj.artist.username,
                 'Артист' if obj.artist.is_artist else 'Пользователь'
             )
-        elif obj.band:
-            return format_html('<strong>Группа:</strong> {}', obj.band.name)
+        elif obj.group:
+            return format_html('<strong>Группа:</strong> {}', obj.group.name)
         return 'Не указан'
     get_artist_info.short_description = 'Исполнитель'
     
@@ -214,23 +196,6 @@ class TrackFileAdmin(admin.ModelAdmin):
     remove_primary.short_description = 'Убрать primary'
 
 
-@admin.register(TrackPlay)
-class TrackPlayAdmin(admin.ModelAdmin):
-    """Админка прослушиваний"""
-    
-    list_display = ('user', 'track', 'played_at', 'get_volume')
-    list_filter = ('played_at',)
-    search_fields = ('user__username', 'track__title')
-    date_hierarchy = 'played_at'
-    
-    def get_volume(self, obj):
-        """Отображение громкости"""
-        if obj.volume:
-            volume_percent = int(obj.volume * 100)
-            return f'{volume_percent}%'
-        return '--'
-    get_volume.short_description = 'Громкость'
-
 
 @admin.register(TrackLike)
 class TrackLikeAdmin(admin.ModelAdmin):
@@ -256,12 +221,12 @@ class TrackDislikeAdmin(admin.ModelAdmin):
 class TrackCommentAdmin(admin.ModelAdmin):
     """Админка комментариев к трекам"""
     
-    list_display = ('track', 'comment', 'get_comment_content', 'created_at')
-    list_filter = ('created_at',)
-    search_fields = ('track__title', 'comment__content')
+    list_display = ('track', 'user', 'get_content_preview', 'pinned', 'created_at')
+    list_filter = ('created_at', 'pinned')
+    search_fields = ('track__title', 'user__username', 'content')
     date_hierarchy = 'created_at'
     
-    def get_comment_content(self, obj):
-        """Содержание комментария"""
-        return obj.comment.content[:100] + '...' if len(obj.comment.content) > 100 else obj.comment.content
-    get_comment_content.short_description = 'Комментарий'
+    def get_content_preview(self, obj):
+        """Предпросмотр комментария"""
+        return obj.content[:100] + '...' if len(obj.content) > 100 else obj.content
+    get_content_preview.short_description = 'Комментарий'

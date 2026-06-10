@@ -71,9 +71,6 @@ class Command(BaseCommand):
                 if options['all'] or options['favorites']:
                     self.create_favorite_tracks()
                 
-                if options['all'] or options['recent']:
-                    self.create_recent_plays()
-                
             self.stdout.write(
                 self.style.SUCCESS(f'Успешно создано данных для {len(playlists)} плейлистов')
             )
@@ -108,12 +105,11 @@ class Command(BaseCommand):
     def flush_data(self):
         from apps.playlists.models import (
             Playlist, PlaylistTrack, PlaylistFollow, 
-            FavoriteTrack, RecentlyPlayed, PlaylistCategory
+            FavoriteTrack, PlaylistCategory
         )
         
         self.stdout.write('Очищаются существующие данные плейлистов...')
         
-        RecentlyPlayed.objects.all().delete()
         FavoriteTrack.objects.all().delete()
         PlaylistFollow.objects.all().delete()
         PlaylistTrack.objects.all().delete()
@@ -322,55 +318,3 @@ class Command(BaseCommand):
         
         FavoriteTrack.objects.bulk_create(favorites)
         self.stdout.write(f'Создано {len(favorites)} избранных треков')
-    
-    def create_recent_plays(self):
-        from apps.playlists.models import RecentlyPlayed
-        from apps.users.models import CustomUser
-        from apps.music.models import Track
-        from django.utils import timezone
-        from datetime import timedelta
-        
-        users = list(CustomUser.objects.all())
-        tracks = list(Track.objects.all())
-        
-        if not tracks:
-            self.stdout.write('Нет треков для истории прослушиваний')
-            return
-        
-        self.stdout.write('Создаю историю прослушиваний...')
-        
-        recent_plays = []
-        
-        for user in users:
-            plays_count = random.randint(10, min(100, len(tracks) * 3))
-            
-            for _ in range(plays_count):
-                track = random.choice(tracks)
-                
-                days_ago = random.randint(0, 30)
-                hours_ago = random.randint(0, 23)
-                minutes_ago = random.randint(0, 59)
-                
-                played_at = timezone.now() - timedelta(
-                    days=days_ago, 
-                    hours=hours_ago, 
-                    minutes=minutes_ago
-                )
-                
-                recent_plays.append(
-                    RecentlyPlayed(
-                        user=user,
-                        track=track,
-                        played_at=played_at
-                    )
-                )
-        
-        batch_size = 1000
-        for i in range(0, len(recent_plays), batch_size):
-            batch = recent_plays[i:i + batch_size]
-            RecentlyPlayed.objects.bulk_create(batch)
-            
-            if (i + batch_size) % 5000 == 0:
-                self.stdout.write(f'  Создано {i + batch_size}/{len(recent_plays)} записей истории')
-        
-        self.stdout.write(f'Создано {len(recent_plays)} записей истории прослушиваний')

@@ -1,0 +1,1101 @@
+{
+  "info": {
+    "name": "Open Music API",
+    "_postman_id": "open-music-api-collection",
+    "description": "Complete API collection for Open Music project",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:8000",
+      "type": "string"
+    },
+    {
+      "key": "token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "refresh_token",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Register User",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "username",
+                  "value": "testuser",
+                  "type": "text"
+                },
+                {
+                  "key": "email",
+                  "value": "test@example.com",
+                  "type": "text"
+                },
+                {
+                  "key": "password",
+                  "value": "testpass123",
+                  "type": "text"
+                },
+                {
+                  "key": "first_name",
+                  "value": "Test",
+                  "type": "text"
+                },
+                {
+                  "key": "last_name",
+                  "value": "User",
+                  "type": "text"
+                },
+                {
+                  "key": "is_artist",
+                  "value": "true",
+                  "type": "text"
+                },
+                {
+                  "key": "avatar",
+                  "type": "file",
+                  "src": ""
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/users/",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "users", ""]
+            }
+          }
+        },
+        {
+          "name": "Login (Get JWT Token)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.collectionVariables.set('token', jsonData.access);",
+                  "    pm.collectionVariables.set('refresh_token', jsonData.refresh);",
+                  "    console.log('Access token saved:', jsonData.access);",
+                  "    console.log('Refresh token saved:', jsonData.refresh);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"testuser\",\n  \"password\": \"testpass123\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login/",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "login", ""]
+            }
+          }
+        },
+        {
+          "name": "Refresh JWT Token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.collectionVariables.set('token', jsonData.access);",
+                  "    console.log('New access token saved:', jsonData.access);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refresh\": \"{{refresh_token}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/refresh/",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "refresh", ""]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Users",
+      "item": [
+        {
+          "name": "List Users",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/users/",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "users", ""]
+            }
+          }
+        },
+        {
+          "name": "Get User Details",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/users/1/",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "users", "1", ""]
+            }
+          }
+        },
+        {
+          "name": "Update User",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Token {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "first_name",
+                  "value": "Updated",
+                  "type": "text"
+                },
+                {
+                  "key": "bio",
+                  "value": "My new bio",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/users/1/",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "users", "1", ""]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Bands",
+      "item": [
+        {
+          "name": "List Bands",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/bands/",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "bands", ""]
+            }
+          }
+        },
+        {
+          "name": "Create Band",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Token {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"My Band\",\n  \"members\": [1, 2]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/bands/",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "bands", ""]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Tracks",
+      "item": [
+        {
+          "name": "List Tracks",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/tracks/",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "tracks", ""]
+            }
+          }
+        },
+        {
+          "name": "Get Track Details",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/tracks/1/",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "tracks", "1", ""]
+            }
+          }
+        },
+        {
+          "name": "Create Track (with audio)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Token {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "title",
+                  "value": "My New Track",
+                  "type": "text"
+                },
+                {
+                  "key": "audio_file",
+                  "type": "file",
+                  "src": ""
+                },
+                {
+                  "key": "genre",
+                  "value": "1",
+                  "type": "text"
+                },
+                {
+                  "key": "status",
+                  "value": "published",
+                  "type": "text"
+                },
+                {
+                  "key": "is_explicit",
+                  "value": "false",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/tracks/",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "tracks", ""]
+            }
+          }
+        },
+        {
+          "name": "Update Track",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Token {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Updated Track Title\",\n  \"status\": \"published\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/tracks/1/",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "tracks", "1", ""]
+            }
+          }
+        },
+        {
+          "name": "Delete Track",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Token {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/tracks/1/",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "tracks", "1", ""]
+            }
+          }
+        },
+        {
+          "name": "Like Track",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Token {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/tracks/1/like/",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "tracks", "1", "like", ""]
+            }
+          }
+        },
+        {
+          "name": "Dislike Track",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Token {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/tracks/1/dislike/",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "tracks", "1", "dislike", ""]
+            }
+          }
+        },
+        {
+          "name": "Play Track",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Token {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"source\": \"web\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/tracks/1/play/",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "tracks", "1", "play", ""]
+            }
+          }
+        },
+        {
+          "name": "Upload Additional File",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Token {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "audio_file",
+                  "type": "file",
+                  "src": ""
+                },
+                {
+                  "key": "quality",
+                  "value": "flac",
+                  "type": "text"
+                },
+                {
+                  "key": "format",
+                  "value": "flac",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/tracks/1/upload_file/",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "tracks", "1", "upload_file", ""]
+            }
+          }
+        },
+        {
+          "name": "Switch Primary File",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Token {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"file_id\": 2\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/tracks/1/switch_primary_file/",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "tracks", "1", "switch_primary_file", ""]
+            }
+          }
+        },
+        {
+          "name": "Delete Track File",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Token {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"file_id\": 2\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/tracks/1/delete_file/",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "tracks", "1", "delete_file", ""]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Track Files",
+      "item": [
+        {
+          "name": "List Track Files",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/track-files/",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "track-files", ""]
+            }
+          }
+        },
+        {
+          "name": "Create Track File",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Token {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "track",
+                  "value": "1",
+                  "type": "text"
+                },
+                {
+                  "key": "audio_file",
+                  "type": "file",
+                  "src": ""
+                },
+                {
+                  "key": "quality",
+                  "value": "320",
+                  "type": "text"
+                },
+                {
+                  "key": "format",
+                  "value": "mp3",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/track-files/",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "track-files", ""]
+            }
+          }
+        },
+        {
+          "name": "Get Files by Track",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/track-files/by_track/?track_id=1",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "track-files", "by_track", ""],
+              "query": [
+                {
+                  "key": "track_id",
+                  "value": "1"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Set File as Primary",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Token {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/track-files/1/set_primary/",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "track-files", "1", "set_primary", ""]
+            }
+          }
+        },
+        {
+          "name": "Get Download URL",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/track-files/1/get_download_url/",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "track-files", "1", "get_download_url", ""]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Track Comments",
+      "item": [
+        {
+          "name": "List Comments",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/track-comments/?track=1",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "track-comments", ""],
+              "query": [
+                {
+                  "key": "track",
+                  "value": "1"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Create Comment",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Token {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"track\": 1,\n  \"content\": \"Great track!\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/track-comments/",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "track-comments", ""]
+            }
+          }
+        },
+        {
+          "name": "Update Comment",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Token {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"content\": \"Updated comment\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/track-comments/1/",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "track-comments", "1", ""]
+            }
+          }
+        },
+        {
+          "name": "Delete Comment",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Token {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/track-comments/1/",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "track-comments", "1", ""]
+            }
+          }
+        },
+        {
+          "name": "Like Comment",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Token {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/track-comments/1/like/",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "track-comments", "1", "like", ""]
+            }
+          }
+        },
+        {
+          "name": "Dislike Comment",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Token {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/track-comments/1/dislike/",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "track-comments", "1", "dislike", ""]
+            }
+          }
+        },
+        {
+          "name": "Pin Comment",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Token {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/track-comments/1/pin/",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "track-comments", "1", "pin", ""]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Playlists",
+      "item": [
+        {
+          "name": "List Playlists",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/playlists/",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "playlists", ""]
+            }
+          }
+        },
+        {
+          "name": "Create Playlist",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Token {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "title",
+                  "value": "My Playlist",
+                  "type": "text"
+                },
+                {
+                  "key": "description",
+                  "value": "My awesome playlist",
+                  "type": "text"
+                },
+                {
+                  "key": "is_public",
+                  "value": "true",
+                  "type": "text"
+                },
+                {
+                  "key": "cover_image",
+                  "type": "file",
+                  "src": ""
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/playlists/",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "playlists", ""]
+            }
+          }
+        },
+        {
+          "name": "Get Playlist Details",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/playlists/1/",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "playlists", "1", ""]
+            }
+          }
+        },
+        {
+          "name": "Update Playlist",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Token {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Updated Playlist\",\n  \"is_public\": false\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/playlists/1/",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "playlists", "1", ""]
+            }
+          }
+        },
+        {
+          "name": "Delete Playlist",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Token {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/playlists/1/",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "playlists", "1", ""]
+            }
+          }
+        },
+        {
+          "name": "Add Track to Playlist",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Token {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"track_id\": 1\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/playlists/1/add_track/",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "playlists", "1", "add_track", ""]
+            }
+          }
+        },
+        {
+          "name": "Delete Track from Playlist",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Token {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"track_id\": 1\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/playlists/1/delete_track/",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "playlists", "1", "delete_track", ""]
+            }
+          }
+        },
+        {
+          "name": "Follow Playlist",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Token {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/playlists/1/follow/",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "playlists", "1", "follow", ""]
+            }
+          }
+        },
+        {
+          "name": "Unfollow Playlist",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Token {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/playlists/1/unfollow/",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "playlists", "1", "unfollow", ""]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Playlist Categories",
+      "item": [
+        {
+          "name": "List Categories",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/playlist-categories/",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "playlist-categories", ""]
+            }
+          }
+        },
+        {
+          "name": "Create Category",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Token {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Rock\",\n  \"description\": \"Rock music playlists\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/playlist-categories/",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "playlist-categories", ""]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Favorite Tracks",
+      "item": [
+        {
+          "name": "List Favorites",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Token {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/favorite-tracks/",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "favorite-tracks", ""]
+            }
+          }
+        },
+        {
+          "name": "Add to Favorites",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Token {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"track\": 1\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/favorite-tracks/",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "favorite-tracks", ""]
+            }
+          }
+        },
+        {
+          "name": "Remove from Favorites",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Token {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/favorite-tracks/1/",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "favorite-tracks", "1", ""]
+            }
+          }
+        },
+        {
+          "name": "Update Volume Level",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Token {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"volume_level\": 0.8\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/favorite-tracks/1/update_volume/",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "favorite-tracks", "1", "update_volume", ""]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
+

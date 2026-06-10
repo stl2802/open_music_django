@@ -1,12 +1,13 @@
 from django.db.models import Count, Exists, OuterRef
 from .serializers import *
-from .models import Genre, Album, Track, TrackFile, TrackPlay, TrackLike, TrackDislike, TrackComment
+from .models import Genre, Album, Track, TrackFile, TrackLike, TrackDislike, TrackComment
 from rest_framework.permissions import IsAuthenticated, AllowAny, BasePermission
 from rest_framework import viewsets, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from django.http import FileResponse, Http404
 from django.views import View
+from apps.users.models import PlaybackSession
 
 class IsOwnerOrReadOnly(BasePermission):
     def has_object_permission(self, request, view, obj):
@@ -31,7 +32,7 @@ class TrackViewSet(viewsets.ModelViewSet):
     def get_queryset(self):
         queryset = Track.objects.select_related(
             'artist', 'group', 'album', 'genre'
-        ).prefetch_related('files', 'likes', 'dislikes')
+        ).prefetch_related('files')
         return queryset
     
     def get_permissions(self):
@@ -146,17 +147,18 @@ class TrackViewSet(viewsets.ModelViewSet):
     @action(detail=True, methods=['post'])
     def play(self, request, pk=None):
         track = self.get_object()
-        volume = request.data.get('volume', 100)
         
-        play_obj = TrackPlay.objects.create(
+        from datetime import timedelta
+        session = PlaybackSession.objects.create(
             user=request.user,
             track=track,
-            volume=volume
+            duration_listened=timedelta(seconds=0),
+            source=request.data.get('source', 'web')
         )
         
         return Response({
             "message": "Воспроизведение зафиксировано",
-            "play": TrackPlaySerializer(play_obj, context={'request': request}).data
+            "session_id": session.id
         })
     
     @action(detail=True, methods=['post'])
@@ -593,7 +595,7 @@ class TrackCommentViewSet(viewsets.ModelViewSet):
             )
         
         comment.pinned = not comment.pinned
-        comment.save(update_fields=['pinned', 'updated_at'])
+        comment.save()
         
         message = "Комментарий закреплен" if comment.pinned else "Комментарий откреплен"
         return Response({"message": message})

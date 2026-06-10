@@ -9,6 +9,8 @@ class Playlist(models.Model):
     updated_at = models.DateTimeField(auto_now=True,verbose_name='Дата обновления плейлиста')
     owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='playlists',\
                               verbose_name='Владелец плейлиста')
+    category = models.ForeignKey('PlaylistCategory', on_delete=models.SET_NULL, null=True, blank=True, \
+                                  related_name='playlists', verbose_name='Категория')
     is_public = models.BooleanField(default=False,verbose_name='Публичный плейлист')
     cover_image = models.ImageField(upload_to='playlist_covers/', blank=True, null=True,\
                                     verbose_name='Обложка плейлиста')
@@ -83,18 +85,3 @@ class FavoriteTrack(models.Model):
 
     def __str__(self):
         return f'{self.user.username} - {self.track.title}'
-
-class RecentlyPlayed(models.Model):
-    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='recently_played',\
-                             verbose_name='Пользователь')
-    track = models.ForeignKey('music.Track', on_delete=models.CASCADE, related_name='recently_played_by',\
-                               verbose_name='Недавно прослушанный трек')
-    played_at = models.DateTimeField(auto_now_add=True, verbose_name='Дата прослушивания')
-
-    class Meta:
-        verbose_name = 'Недавно прослушанный трек'
-        verbose_name_plural = 'Недавно прослушанные треки'
-        ordering = ['-played_at']
-
-    def __str__(self):
-        return f'{self.user.username} - {self.track.title} (played at {self.played_at})'

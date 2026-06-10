@@ -61,7 +61,7 @@ class Command(BaseCommand):
     def clear_playlists_data(self):
         from apps.playlists.models import (
             PlaylistTrack, PlaylistFollow, FavoriteTrack, 
-            RecentlyPlayed, Playlist, PlaylistCategory
+            Playlist, PlaylistCategory
         )
         
         self.stdout.write('Очищаем данные плейлистов...')
@@ -69,7 +69,6 @@ class Command(BaseCommand):
         PlaylistTrack.objects.all().delete()
         PlaylistFollow.objects.all().delete()
         FavoriteTrack.objects.all().delete()
-        RecentlyPlayed.objects.all().delete()
         Playlist.objects.all().delete()
         PlaylistCategory.objects.all().delete()
         
@@ -77,7 +76,7 @@ class Command(BaseCommand):
 
     def clear_music_data(self):
         from apps.music.models import (
-            TrackComment, TrackDislike, TrackLike, TrackPlay,
+            TrackComment, TrackDislike, TrackLike,
             TrackFile, Track, Album, Genre
         )
         
@@ -86,7 +85,6 @@ class Command(BaseCommand):
         TrackComment.objects.all().delete()
         TrackDislike.objects.all().delete()
         TrackLike.objects.all().delete()
-        TrackPlay.objects.all().delete()
         TrackFile.objects.all().delete()
         Track.objects.all().delete()
         Album.objects.all().delete()

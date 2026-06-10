@@ -1,6 +1,6 @@
 from rest_framework import serializers
 from rest_framework.validators import UniqueValidator
-from .models import Track, Album, Genre, TrackFile,TrackPlay,TrackComment,TrackLike,TrackDisLike
+from .models import Track, Album, Genre, TrackFile, TrackComment, TrackLike, TrackDislike
 
 class GenreSerializer(serializers.ModelSerializer):
     class Meta:
@@ -15,26 +15,6 @@ class GenreSerializer(serializers.ModelSerializer):
             'updated_at': {'read_only': True},
         }
         
-class TrackPlaySerializer(serializers.ModelSerializer):
-    user_id = serializers.IntegerField(source='user.id', read_only=True)
-    user_name = serializers.CharField(source='user.username', read_only=True)
-    track_id = serializers.IntegerField(source='track.id', read_only=True)
-    track_title = serializers.CharField(source='track.title', read_only=True)
-    track_artist = serializers.CharField(source='track.artist.username', read_only=True)
-    
-    class Meta:
-        model = TrackPlay
-        fields = ['id', 'user_id', 'user_name', 'track_id', 'track_title', 
-                  'track_artist', 'played_at', 'volume']
-        extra_kwargs = {
-            'id': {'read_only': True},
-            'played_at': {'read_only': True},
-        }
-    
-    def create(self, validated_data):
-        validated_data['user'] = self.context['request'].user
-        return super().create(validated_data)
-
 class TrackSerializer(serializers.ModelSerializer):
     files = serializers.SerializerMethodField()
     primary_file = serializers.SerializerMethodField()
@@ -50,7 +30,7 @@ class TrackSerializer(serializers.ModelSerializer):
         model = Track
         fields = [
             'id', 'title', 'artist', 'artist_name', 'group', 'group_name', 
-            'album', 'album_title', 'duration', 'duration_formatted', 'cover', 
+            'album', 'album_title', 'duration', 'duration_formatted', 
             'release_date', 'status', 'is_explicit', 'bitrate', 'genre', 
             'genre_detail', 'files', 'primary_file', 'likes_count', 
             'plays_count', 'created_at', 'updated_at'
@@ -82,8 +62,9 @@ class TrackSerializer(serializers.ModelSerializer):
     
     def get_duration_formatted(self, obj):
         if obj.duration:
-            minutes = obj.duration // 60
-            seconds = obj.duration % 60
+            total_seconds = int(obj.duration.total_seconds())
+            minutes = total_seconds // 60
+            seconds = total_seconds % 60
             return f"{minutes}:{seconds:02d}"
         return "0:00"
     
@@ -171,7 +152,7 @@ class AlbumSerializer(serializers.ModelSerializer):
     title = serializers.CharField(
         required=True,
         validators=[
-            serializers.UniqueValidator(queryset=Album.objects.all(), message='Альбом с таким названием уже существует.')
+            UniqueValidator(queryset=Album.objects.all(), message='Альбом с таким названием уже существует.')
         ]
     )
     class Meta:
@@ -262,7 +243,7 @@ class TrackDislikeSerializer(serializers.ModelSerializer):
     track_artist = serializers.CharField(source='track.artist.username', read_only=True)
     
     class Meta:
-        model = TrackDisLike
+        model = TrackDislike
         fields = ['id', 'user_id', 'user_name', 'track_id', 'track_title', 
                   'track_artist', 'created_at']
         extra_kwargs = {
@@ -307,13 +288,13 @@ class TrackCommentSerializer(serializers.ModelSerializer):
     def get_is_liked(self, obj):
         request = self.context.get('request')
         if request and request.user.is_authenticated:
-            return request.user in obj.likes.all()
+            return obj.likes.filter(id=request.user.id).exists()
         return False
     
     def get_is_disliked(self, obj):
         request = self.context.get('request')
         if request and request.user.is_authenticated:
-            return request.user in obj.dislikes.all()
+            return obj.dislikes.filter(id=request.user.id).exists()
         return False
     
     def get_is_owner(self, obj):

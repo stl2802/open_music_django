@@ -367,8 +367,8 @@ class PlaylistFollowSerializer(serializers.ModelSerializer):
 class PlaylistCategorySerializer(serializers.ModelSerializer):
     class Meta:
         model = PlaylistCategory
-        fields = ['id', 'name', 'description', 'created_at']
-        read_only_fields = ['id', 'created_at']
+        fields = ['id', 'name', 'description']
+        read_only_fields = ['id']
 
     def validate_name(self, value):
         if len(value) > 100:
@@ -424,28 +424,3 @@ class FavoriteTrackSerializer(serializers.ModelSerializer):
             }
         return None
 
-class RecentlyPlayedSerializer(serializers.ModelSerializer):
-    user = serializers.HiddenField(default=serializers.CurrentUserDefault())
-    track_info = serializers.SerializerMethodField(read_only=True)
-    
-    class Meta:
-        model = RecentlyPlayed
-        fields = ['id', 'user', 'track', 'played_at', 'track_info']
-        read_only_fields = ['played_at']
-    
-    def validate_track(self, value):
-        if hasattr(value, 'status') and value.status != 'published':
-            raise serializers.ValidationError(
-                "Можно добавлять только опубликованные треки"
-            )
-        return value
-    
-    def get_track_info(self, obj):
-        if obj.track:
-            return {
-                'id': obj.track.id,
-                'title': obj.track.title,
-                'artist': obj.track.artist.username if obj.track.artist else None,
-                'duration': str(obj.track.duration) if obj.track.duration else None
-            }
-        return None

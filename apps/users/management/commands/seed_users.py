@@ -144,8 +144,7 @@ class Command(BaseCommand):
                 bio=self.fake.text(max_nb_chars=200) if self.fake.boolean(chance_of_getting_true=70) else None,
                 location=self.fake.city() if self.fake.boolean(chance_of_getting_true=60) else None,
                 website=self.fake.url() if user.is_artist and self.fake.boolean(chance_of_getting_true=40) else None,
-                about=self.fake.paragraph() if self.fake.boolean(chance_of_getting_true=50) else None,
-                auditioned_time=random.randint(0, 100000)
+                about=self.fake.paragraph() if self.fake.boolean(chance_of_getting_true=50) else None
             )
             profiles.append(profile)
         

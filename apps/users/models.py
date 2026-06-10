@@ -61,15 +61,8 @@ class UserProfile(models.Model):
                                       related_name='fans', verbose_name='Любимый артист')
     about = models.TextField(null=True, blank=True, verbose_name='Описание профиля')
 
-    auditioned_time = models.IntegerField(default=0, verbose_name='Время прослушивания в секундах')
     favourite_genres = models.ManyToManyField('music.Genre', blank=True, related_name='genre_fans', \
                                               verbose_name='Любимые жанры')
-
-    subscribers = models.ManyToManyField(settings.AUTH_USER_MODEL, blank=True, related_name='profile_subscriptions', \
-                                         verbose_name='Подписчики')
-    
-    playlists = models.ManyToManyField('playlists.Playlist', blank=True, related_name='profile_followers', \
-                                       verbose_name='Подписки на плейлисты')
     
     created_at = models.DateTimeField(auto_now_add=True, verbose_name='Дата создания')
     updated_at = models.DateTimeField(auto_now=True, verbose_name='Дата обновления')

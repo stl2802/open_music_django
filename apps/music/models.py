@@ -20,6 +20,25 @@ class Genre(models.Model):
     def __str__(self):
         return self.name
     
+    def clean(self):
+        # Проверка на циклическую зависимость
+        if self.parent:
+            current = self.parent
+            visited = {self.id} if self.id else set()
+            
+            while current:
+                if current.id in visited:
+                    from django.core.exceptions import ValidationError
+                    raise ValidationError({
+                        'parent': 'Обнаружена циклическая зависимость в иерархии жанров'
+                    })
+                visited.add(current.id)
+                current = current.parent
+    
+    def save(self, *args, **kwargs):
+        self.clean()
+        super().save(*args, **kwargs)
+    
 class Album(models.Model):
     title = models.CharField(max_length=200, verbose_name='Название альбома')
     artist = models.ForeignKey('users.CustomUser', null=True, blank=True, on_delete=models.CASCADE, \
@@ -27,7 +46,6 @@ class Album(models.Model):
     group = models.ForeignKey('users.Band', null=True, blank=True, on_delete=models.CASCADE, \
                               related_name='albums', verbose_name='Группа')
     cover = models.ImageField(upload_to='album_covers/', null=True, blank=True, verbose_name='Обложка')
-    tracks = models.ManyToManyField('Track', related_name='albums', verbose_name='Треки')
     release_date = models.DateField(null=True, blank=True, verbose_name='Дата релиза')
     genre = models.ForeignKey(Genre, on_delete=models.SET_NULL, null=True, blank=True, \
                               related_name='albums', verbose_name='Жанр')
@@ -56,7 +74,6 @@ class Track(models.Model):
     bitrate = models.IntegerField(null=True, blank=True, verbose_name='Битрейт')
     genre = models.ForeignKey(Genre, on_delete=models.SET_NULL, null=True, blank=True, \
                                 related_name='tracks', verbose_name='Жанр')
-    files = models.ManyToManyField('TrackFile', related_name='tracks', verbose_name='Файлы трека')
     file_size = models.PositiveIntegerField(null=True, blank=True, verbose_name='Размер файла')
     file_type = models.CharField(max_length=10, null=True, blank=True, verbose_name='Тип файла')
     status = models.CharField(max_length=20, default='draft', verbose_name='Статус публикации')
@@ -92,6 +109,7 @@ class TrackFile(models.Model):
     format = models.CharField(max_length=10, choices=FORMAT_CHOICES)
     file_size = models.PositiveIntegerField(verbose_name='Размер файла (байты)')
     bitrate = models.PositiveIntegerField(null=True, blank=True)
+    file_hash = models.CharField(max_length=32, blank=True, null=True, verbose_name='MD5 хэш файла')
     is_primary = models.BooleanField(default=False, verbose_name='Основной файл')
     
     created_at = models.DateTimeField(auto_now_add=True, verbose_name='Дата создания')
@@ -103,20 +121,6 @@ class TrackFile(models.Model):
     class Meta:
         unique_together = ['track', 'quality', 'format']
     
-class TrackPlay(models.Model):
-    track = models.ForeignKey(Track, on_delete=models.CASCADE, verbose_name='Трек')
-    user = models.ForeignKey('users.CustomUser', on_delete=models.CASCADE, verbose_name='Пользователь')
-    played_at = models.DateTimeField(auto_now_add=True, verbose_name='Дата воспроизведения')
-
-    class Meta:
-        verbose_name = 'Воспроизведение трека'
-        verbose_name_plural = 'Воспроизведения треков'
-        ordering = ['-played_at']
-        indexes = [models.Index(fields=['played_at'])]
-    
-    def __str__(self):
-        return f'{self.user.username} воспроизвел трек {self.track.title}'
-
 class TrackLike(models.Model):
     track = models.ForeignKey(Track, on_delete=models.CASCADE, verbose_name='Трек')
     user = models.ForeignKey('users.CustomUser', on_delete=models.CASCADE, verbose_name='Пользователь')
@@ -147,15 +151,20 @@ class TrackDislike(models.Model):
 
 
 class TrackComment(models.Model):
-    track = models.ForeignKey(Track, on_delete=models.CASCADE, verbose_name='Трек')
-    comment = models.ForeignKey('users.Comment', on_delete=models.CASCADE, verbose_name='Комментарий')
+    track = models.ForeignKey(Track, on_delete=models.CASCADE, related_name='comments', verbose_name='Трек')
+    user = models.ForeignKey('users.CustomUser', on_delete=models.CASCADE, related_name='track_comments', verbose_name='Пользователь')
+    content = models.TextField(verbose_name='Содержание комментария')
+    likes = models.ManyToManyField('users.CustomUser', blank=True, related_name='liked_track_comments', verbose_name='Лайки')
+    dislikes = models.ManyToManyField('users.CustomUser', blank=True, related_name='disliked_track_comments', verbose_name='Дизлайки')
+    pinned = models.BooleanField(default=False, verbose_name='Закрепленный комментарий')
     created_at = models.DateTimeField(auto_now_add=True, verbose_name='Дата создания')
+    updated_at = models.DateTimeField(auto_now=True, verbose_name='Дата обновления')
 
     class Meta:
         verbose_name = 'Комментарий к треку'
         verbose_name_plural = 'Комментарии к трекам'
-        unique_together = ['track', 'comment']
-        ordering = ['-created_at']
+        ordering = ['-pinned', '-created_at']
+        indexes = [models.Index(fields=['created_at'])]
 
     def __str__(self):
-        return f'Комментарий к {self.track.title}'
+        return f'Комментарий к {self.track.title} от {self.user.username}'

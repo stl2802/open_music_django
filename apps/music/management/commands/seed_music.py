@@ -100,7 +100,7 @@ class Command(BaseCommand):
     
     def flush_data(self):
         from apps.music.models import (
-            Genre, Album, Track, TrackFile, TrackPlay, 
+            Genre, Album, Track, TrackFile, 
             TrackLike, TrackDislike, TrackComment
         )
         
@@ -109,7 +109,6 @@ class Command(BaseCommand):
         TrackComment.objects.all().delete()
         TrackDislike.objects.all().delete()
         TrackLike.objects.all().delete()
-        TrackPlay.objects.all().delete()
         TrackFile.objects.all().delete()
         Track.objects.all().delete()
         Album.objects.all().delete()
@@ -403,46 +402,49 @@ class Command(BaseCommand):
         self.stdout.write(f'Создано {len(track_files)} файлов треков')
     
     def create_interactions(self, tracks):
-        self.create_track_plays(tracks)
+        self.create_playback_sessions(tracks)
         self.create_track_likes(tracks)
         self.create_track_dislikes(tracks)
         self.create_track_comments(tracks)
     
-    def create_track_plays(self, tracks):
-        from apps.music.models import TrackPlay
-        from apps.users.models import CustomUser
+    def create_playback_sessions(self, tracks):
+        from apps.users.models import PlaybackSession, CustomUser
+        from datetime import timedelta
         
         users = list(CustomUser.objects.all())
         if not users:
             return
         
-        self.stdout.write('Создаем прослушивания треков')
+        self.stdout.write('Создаем сессии прослушивания')
         
-        plays = []
+        sessions = []
         
         for track in tracks:
-            plays_count = random.randint(0, 500)
+            plays_count = random.randint(0, 100)
             
             for _ in range(plays_count):
                 user = random.choice(users)
+                duration_seconds = random.randint(30, int(track.duration.total_seconds()) if track.duration else 180)
                 
-                play = TrackPlay(
+                session = PlaybackSession(
                     track=track,
                     user=user,
-                    volume=round(random.uniform(0.3, 1.0), 2),
-                    played_at=self.fake.date_time_between(start_date='-1y', end_date='now', tzinfo=timezone.get_current_timezone())
+                    started_at=self.fake.date_time_between(start_date='-1y', end_date='now', tzinfo=timezone.get_current_timezone()),
+                    duration_listened=timedelta(seconds=duration_seconds),
+                    completed=self.fake.boolean(chance_of_getting_true=60),
+                    source=random.choice(['web', 'mobile', 'desktop'])
                 )
-                plays.append(play)
+                sessions.append(session)
         
         batch_size = 2000
-        for i in range(0, len(plays), batch_size):
-            batch = plays[i:i + batch_size]
-            TrackPlay.objects.bulk_create(batch)
+        for i in range(0, len(sessions), batch_size):
+            batch = sessions[i:i + batch_size]
+            PlaybackSession.objects.bulk_create(batch)
             
             if (i + batch_size) % 10000 == 0:
-                self.stdout.write(f'Создано {i + batch_size}/{len(plays)} прослушиваний')
+                self.stdout.write(f'Создано {i + batch_size}/{len(sessions)} сессий')
         
-        self.stdout.write(f'Создано {len(plays)} прослушиваний')
+        self.stdout.write(f'Создано {len(sessions)} сессий прослушивания')
     
     def create_track_likes(self, tracks):
         from apps.music.models import TrackLike
@@ -508,7 +510,7 @@ class Command(BaseCommand):
     
     def create_track_comments(self, tracks):
         from apps.music.models import TrackComment
-        from apps.users.models import Comment, CustomUser
+        from apps.users.models import CustomUser
         
         users = list(CustomUser.objects.all())
         tracks_list = list(tracks)
@@ -517,23 +519,16 @@ class Command(BaseCommand):
         
         self.stdout.write('Создаю комментарии к трекам...')
         
-        comments = []
-        for _ in range(random.randint(100, 500)):
-            comment = Comment(
-                user=random.choice(users),
-                content=self.fake.paragraph(),
-                pinned=self.fake.boolean(chance_of_getting_true=5)
-            )
-            comments.append(comment)
-        
-        created_comments = Comment.objects.bulk_create(comments)
-        
         track_comments = []
-        for comment in Comment.objects.filter(id__in=[c.id for c in created_comments]):
+        for _ in range(random.randint(100, 500)):
             track = random.choice(tracks_list)
+            user = random.choice(users)
+            
             track_comments.append(TrackComment(
                 track=track,
-                comment=comment
+                user=user,
+                content=self.fake.paragraph(),
+                pinned=self.fake.boolean(chance_of_getting_true=5)
             ))
         
         TrackComment.objects.bulk_create(track_comments)

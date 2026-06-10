@@ -22,6 +22,29 @@ from rest_framework_simplejwt.views import (
     TokenRefreshView,
     TokenVerifyView,
 )
+from rest_framework.routers import DefaultRouter
+
+# Импортируем все ViewSet'ы
+from apps.users.views import UserViewSet, BandViewSet
+from apps.music.views import TrackViewSet, TrackFileViewSet, TrackCommentViewSet, SecureDownloadView
+from apps.playlists.views import PlaylistViewSet, PlaylistCategoryViewSet, FavoriteTrackViewSet
+
+# Создаем единый роутер
+router = DefaultRouter()
+
+# Регистрируем users
+router.register(r'users', UserViewSet, basename='users')
+router.register(r'bands', BandViewSet, basename='bands')
+
+# Регистрируем music
+router.register(r'tracks', TrackViewSet, basename='tracks')
+router.register(r'track-files', TrackFileViewSet, basename='track-files')
+router.register(r'track-comments', TrackCommentViewSet, basename='track-comments')
+
+# Регистрируем playlists
+router.register(r'playlists', PlaylistViewSet, basename='playlists')
+router.register(r'playlist-categories', PlaylistCategoryViewSet, basename='playlist-categories')
+router.register(r'favorite-tracks', FavoriteTrackViewSet, basename='favorite-tracks')
 
 urlpatterns = [
     path('admin/', admin.site.urls),
@@ -30,7 +53,8 @@ urlpatterns = [
         path('refresh/', TokenRefreshView.as_view(), name='token_refresh'),
         path('verify/', TokenVerifyView.as_view(), name='token_verify'),
     ])),
-    path('', include('apps.users.urls')),
+    path('api/', include(router.urls)),
+    path('api/music/download/<str:token>/', SecureDownloadView.as_view(), name='secure-download'),
 ]
 
 # DRF browsable API только в DEBUG режиме

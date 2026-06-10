@@ -6,6 +6,4 @@ router = DefaultRouter()
 router.register(r'users', UserViewSet, basename='users')
 router.register(r'bands', BandViewSet, basename='bands')
 
-urlpatterns = [
-    path('api/', include(router.urls)),
-]
+urlpatterns = router.urls
