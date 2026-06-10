@@ -1,6 +1,6 @@
 from rest_framework import serializers
 from rest_framework.validators import UniqueValidator
-from .models import Track, Album, Genre, TrackFile, TrackComment, TrackLike, TrackDislike
+from .models import Track, Album, Genre, TrackFile, TrackComment, TrackLike, TrackDislike, AlbumComment, AlbumRating, TrackRating
 
 class GenreSerializer(serializers.ModelSerializer):
     class Meta:
@@ -306,3 +306,88 @@ class TrackCommentSerializer(serializers.ModelSerializer):
     def create(self, validated_data):
         validated_data['user'] = self.context['request'].user
         return super().create(validated_data)
+
+
+class AlbumCommentSerializer(serializers.ModelSerializer):
+    user_id = serializers.IntegerField(source='user.id', read_only=True)
+    user_name = serializers.CharField(source='user.username', read_only=True)
+    user_avatar = serializers.ImageField(source='user.avatar', read_only=True)
+    album_id = serializers.IntegerField(source='album.id', read_only=True)
+    album_title = serializers.CharField(source='album.title', read_only=True)
+    likes_count = serializers.SerializerMethodField()
+    dislikes_count = serializers.SerializerMethodField()
+    is_liked = serializers.SerializerMethodField()
+    is_disliked = serializers.SerializerMethodField()
+    is_owner = serializers.SerializerMethodField()
+    
+    class Meta:
+        model = AlbumComment
+        fields = ['id', 'user_id', 'user_name', 'user_avatar', 'album_id', 'album_title',
+                  'content', 'likes_count', 'dislikes_count', 
+                  'is_liked', 'is_disliked', 'is_owner', 'pinned', 
+                  'created_at', 'updated_at']
+        extra_kwargs = {
+            'id': {'read_only': True},
+            'created_at': {'read_only': True},
+            'updated_at': {'read_only': True},
+        }
+    
+    def get_likes_count(self, obj):
+        return obj.likes.count()
+    
+    def get_dislikes_count(self, obj):
+        return obj.dislikes.count()
+    
+    def get_is_liked(self, obj):
+        request = self.context.get('request')
+        if request and request.user.is_authenticated:
+            return obj.likes.filter(id=request.user.id).exists()
+        return False
+    
+    def get_is_disliked(self, obj):
+        request = self.context.get('request')
+        if request and request.user.is_authenticated:
+            return obj.dislikes.filter(id=request.user.id).exists()
+        return False
+    
+    def get_is_owner(self, obj):
+        request = self.context.get('request')
+        if request and request.user.is_authenticated:
+            return obj.user == request.user
+        return False
+
+class AlbumRatingSerializer(serializers.ModelSerializer):
+    user_name = serializers.CharField(source='user.username', read_only=True)
+    album_title = serializers.CharField(source='album.title', read_only=True)
+    
+    class Meta:
+        model = AlbumRating
+        fields = ['id', 'album', 'album_title', 'user_name', 'rating', 'created_at', 'updated_at']
+        extra_kwargs = {
+            'id': {'read_only': True},
+            'created_at': {'read_only': True},
+            'updated_at': {'read_only': True},
+        }
+    
+    def validate_rating(self, value):
+        if value < 1 or value > 5:
+            raise serializers.ValidationError("Оценка должна быть от 1 до 5")
+        return value
+
+class TrackRatingSerializer(serializers.ModelSerializer):
+    user_name = serializers.CharField(source='user.username', read_only=True)
+    track_title = serializers.CharField(source='track.title', read_only=True)
+    
+    class Meta:
+        model = TrackRating
+        fields = ['id', 'track', 'track_title', 'user_name', 'rating', 'created_at', 'updated_at']
+        extra_kwargs = {
+            'id': {'read_only': True},
+            'created_at': {'read_only': True},
+            'updated_at': {'read_only': True},
+        }
+    
+    def validate_rating(self, value):
+        if value < 1 or value > 5:
+            raise serializers.ValidationError("Оценка должна быть от 1 до 5")
+        return value

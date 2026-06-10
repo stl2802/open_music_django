@@ -26,7 +26,7 @@ from rest_framework.routers import DefaultRouter
 
 # Импортируем все ViewSet'ы
 from apps.users.views import UserViewSet, BandViewSet
-from apps.music.views import TrackViewSet, TrackFileViewSet, TrackCommentViewSet, SecureDownloadView
+from apps.music.views import TrackViewSet, TrackFileViewSet, TrackCommentViewSet, AlbumCommentViewSet, AlbumRatingViewSet, TrackRatingViewSet, SecureDownloadView
 from apps.playlists.views import PlaylistViewSet, PlaylistCategoryViewSet, FavoriteTrackViewSet
 
 # Создаем единый роутер
@@ -40,6 +40,9 @@ router.register(r'bands', BandViewSet, basename='bands')
 router.register(r'tracks', TrackViewSet, basename='tracks')
 router.register(r'track-files', TrackFileViewSet, basename='track-files')
 router.register(r'track-comments', TrackCommentViewSet, basename='track-comments')
+router.register(r'album-comments', AlbumCommentViewSet, basename='album-comments')
+router.register(r'album-ratings', AlbumRatingViewSet, basename='album-ratings')
+router.register(r'track-ratings', TrackRatingViewSet, basename='track-ratings')
 
 # Регистрируем playlists
 router.register(r'playlists', PlaylistViewSet, basename='playlists')

@@ -168,3 +168,64 @@ class TrackComment(models.Model):
 
     def __str__(self):
         return f'Комментарий к {self.track.title} от {self.user.username}'
+
+class AlbumComment(models.Model):
+    album = models.ForeignKey(Album, on_delete=models.CASCADE, related_name='comments', verbose_name='Альбом')
+    user = models.ForeignKey('users.CustomUser', on_delete=models.CASCADE, related_name='album_comments', verbose_name='Пользователь')
+    content = models.TextField(verbose_name='Содержание комментария')
+    likes = models.ManyToManyField('users.CustomUser', blank=True, related_name='liked_album_comments', verbose_name='Лайки')
+    dislikes = models.ManyToManyField('users.CustomUser', blank=True, related_name='disliked_album_comments', verbose_name='Дизлайки')
+    pinned = models.BooleanField(default=False, verbose_name='Закрепленный комментарий')
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name='Дата создания')
+    updated_at = models.DateTimeField(auto_now=True, verbose_name='Дата обновления')
+
+    class Meta:
+        verbose_name = 'Комментарий к альбому'
+        verbose_name_plural = 'Комментарии к альбомам'
+        ordering = ['-pinned', '-created_at']
+        indexes = [models.Index(fields=['created_at'])]
+
+    def __str__(self):
+        return f'Комментарий к {self.album.title} от {self.user.username}'
+
+class AlbumRating(models.Model):
+    from django.core.validators import MinValueValidator, MaxValueValidator
+    
+    album = models.ForeignKey(Album, on_delete=models.CASCADE, related_name='ratings', verbose_name='Альбом')
+    user = models.ForeignKey('users.CustomUser', on_delete=models.CASCADE, related_name='album_ratings', verbose_name='Пользователь')
+    rating = models.PositiveSmallIntegerField(
+        validators=[MinValueValidator(1), MaxValueValidator(5)],
+        verbose_name='Оценка'
+    )
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name='Дата создания')
+    updated_at = models.DateTimeField(auto_now=True, verbose_name='Дата обновления')
+
+    class Meta:
+        verbose_name = 'Оценка альбома'
+        verbose_name_plural = 'Оценки альбомов'
+        unique_together = ['album', 'user']
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f'{self.user.username} - {self.album.title}: {self.rating}/5'
+
+class TrackRating(models.Model):
+    from django.core.validators import MinValueValidator, MaxValueValidator
+    
+    track = models.ForeignKey(Track, on_delete=models.CASCADE, related_name='ratings', verbose_name='Трек')
+    user = models.ForeignKey('users.CustomUser', on_delete=models.CASCADE, related_name='track_ratings', verbose_name='Пользователь')
+    rating = models.PositiveSmallIntegerField(
+        validators=[MinValueValidator(1), MaxValueValidator(5)],
+        verbose_name='Оценка'
+    )
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name='Дата создания')
+    updated_at = models.DateTimeField(auto_now=True, verbose_name='Дата обновления')
+
+    class Meta:
+        verbose_name = 'Оценка трека'
+        verbose_name_plural = 'Оценки треков'
+        unique_together = ['track', 'user']
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f'{self.user.username} - {self.track.title}: {self.rating}/5'

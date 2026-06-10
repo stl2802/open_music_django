@@ -80,6 +80,94 @@ class UserViewSet(viewsets.ModelViewSet):
         serializer = CustomUserSerializer(request.user)
         return Response(serializer.data)
     
+    @action(detail=True, methods=['post'])
+    def block(self, request, pk=None):
+        if request.user.role not in ['admin', 'moderator']:
+            return Response(
+                {"error": "Только администраторы и модераторы могут блокировать пользователей"},
+                status=status.HTTP_403_FORBIDDEN
+            )
+        
+        user = self.get_object()
+        
+        if user.role == 'admin':
+            return Response(
+                {"error": "Нельзя заблокировать администратора"},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        
+        user.is_active = False
+        user.save()
+        return Response({"message": f"Пользователь {user.username} заблокирован"})
+    
+    @action(detail=True, methods=['post'])
+    def unblock(self, request, pk=None):
+        if request.user.role not in ['admin', 'moderator']:
+            return Response(
+                {"error": "Только администраторы и модераторы могут разблокировать пользователей"},
+                status=status.HTTP_403_FORBIDDEN
+            )
+        
+        user = self.get_object()
+        user.is_active = True
+        user.save()
+        return Response({"message": f"Пользователь {user.username} разблокирован"})
+    
+    @action(detail=True, methods=['post'])
+    def change_role(self, request, pk=None):
+        if request.user.role != 'admin':
+            return Response(
+                {"error": "Только администраторы могут изменять роли"},
+                status=status.HTTP_403_FORBIDDEN
+            )
+        
+        user = self.get_object()
+        new_role = request.data.get('role')
+        
+        if not new_role:
+            return Response(
+                {"error": "Не указана новая роль"},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        
+        valid_roles = ['user', 'admin', 'moderator', 'guest']
+        if new_role not in valid_roles:
+            return Response(
+                {"error": f"Неверная роль. Доступные: {', '.join(valid_roles)}"},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        
+        user.role = new_role
+        user.save()
+        return Response({"message": f"Роль пользователя {user.username} изменена на {new_role}"})
+    
+    @action(detail=False, methods=['get'])
+    def playback_history(self, request):
+        if not request.user.is_authenticated:
+            return Response(
+                {"error": "Требуется аутентификация"},
+                status=status.HTTP_401_UNAUTHORIZED
+            )
+        
+        from .models import PlaybackSession
+        from apps.music.serializers import TrackSerializer
+        
+        sessions = PlaybackSession.objects.filter(
+            user=request.user
+        ).select_related('track').order_by('-started_at')[:50]
+        
+        history = []
+        for session in sessions:
+            history.append({
+                'track': TrackSerializer(session.track, context={'request': request}).data,
+                'played_at': session.started_at,
+                'duration_listened': str(session.duration_listened),
+                'completed': session.completed,
+                'source': session.source
+            })
+        
+        return Response({"history": history})
+    
 class UserProfileViewSet(viewsets.ModelViewSet):
     serializer_class = UserProfileSerializer
     
