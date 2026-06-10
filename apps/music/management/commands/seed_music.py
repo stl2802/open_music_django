@@ -408,7 +408,8 @@ class Command(BaseCommand):
         self.create_track_comments(tracks)
     
     def create_playback_sessions(self, tracks):
-        from apps.users.models import PlaybackSession, CustomUser
+        from apps.analytics.models import PlaybackSession
+        from apps.users.models import CustomUser
         from datetime import timedelta
         
         users = list(CustomUser.objects.all())

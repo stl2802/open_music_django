@@ -7,7 +7,7 @@ from rest_framework.decorators import action
 from rest_framework.response import Response
 from django.http import FileResponse, Http404
 from django.views import View
-from apps.users.models import PlaybackSession
+from apps.analytics.models import PlaybackSession
 
 class IsOwnerOrReadOnly(BasePermission):
     def has_object_permission(self, request, view, obj):
@@ -510,7 +510,13 @@ class TrackCommentViewSet(viewsets.ModelViewSet):
                 {"error": "Трек не найден"}, 
                 status=404
             )
-        
+            
+        if not PlaybackSession.objects.filter(user=request.user, track=track, ended_at__isnull=True).exists():
+            return Response(
+                {"error": "Вы должны прослушивать трек, чтобы комментировать его"},
+                status=400
+            )
+
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         comment = serializer.save(user=request.user, track=track)
@@ -523,7 +529,7 @@ class TrackCommentViewSet(viewsets.ModelViewSet):
     def update(self, request, *args, **kwargs):
         instance = self.get_object()
         
-        if instance.user != request.user:
+        if instance.user != request.user and request.user.role != 'admin':
             return Response(
                 {"error": "Можно редактировать только свои комментарии"}, 
                 status=403
@@ -617,7 +623,40 @@ class TrackCommentViewSet(viewsets.ModelViewSet):
         
         serializer = self.get_serializer(comments, many=True)
         return Response(serializer.data)
-
+    
+    @action(detail=True, methods=['post'])
+    def approve(self, request, pk=None):
+        if request.user.role not in ['admin', 'moderator']:
+            return Response(
+                {"error": "Только админы и модераторы могут одобрять комментарии"}, 
+                status=403
+            )
+        
+        comment = self.get_object()
+        comment.approved = True
+        comment.save()
+        
+        return Response({
+            "message": "Комментарий одобрен",
+            "comment": TrackCommentSerializer(comment, context={'request': request}).data
+        })
+    
+    @action(detail=True, methods=['post'])
+    def reject(self, request, pk=None):
+        if request.user.role not in ['admin', 'moderator']:
+            return Response(
+                {"error": "Только админы и модераторы могут отклонять комментарии"}, 
+                status=403
+            )
+        
+        comment = self.get_object()
+        comment.approved = False
+        comment.save()
+        
+        return Response({
+            "message": "Комментарий отклонен",
+            "comment": TrackCommentSerializer(comment, context={'request': request}).data
+        })
 
 class AlbumCommentViewSet(viewsets.ModelViewSet):
     serializer_class = AlbumCommentSerializer
@@ -661,6 +700,23 @@ class AlbumCommentViewSet(viewsets.ModelViewSet):
                 {"error": "Альбом не найден"}, 
                 status=404
             )
+        
+        album_track_ids = set(album.tracks.values_list('id', flat=True))
+        if album_track_ids:
+            listened_track_ids = set(
+                PlaybackSession.objects.filter(
+                    user=request.user,
+                    track_id__in=album_track_ids,
+                    completed=True
+                ).values_list('track_id', flat=True).distinct()
+            )
+            
+            unlistened_ids = album_track_ids - listened_track_ids
+            if unlistened_ids:
+                return Response(
+                    {"error": f"Вы должны прослушать все треки альбома до конца. Не прослушано: {len(unlistened_ids)} треков"}, 
+                    status=400
+                )
         
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -750,6 +806,40 @@ class AlbumCommentViewSet(viewsets.ModelViewSet):
         
         message = "Комментарий закреплен" if comment.pinned else "Комментарий откреплен"
         return Response({"message": message})
+    
+    @action(detail=True, methods=['post'])
+    def approve(self, request, pk=None):
+        if request.user.role not in ['admin', 'moderator']:
+            return Response(
+                {"error": "Только админы и модераторы могут одобрять комментарии"}, 
+                status=403
+            )
+        
+        comment = self.get_object()
+        comment.approved = True
+        comment.save()
+        
+        return Response({
+            "message": "Комментарий одобрен",
+            "comment": AlbumCommentSerializer(comment, context={'request': request}).data
+        })
+    
+    @action(detail=True, methods=['post'])
+    def reject(self, request, pk=None):
+        if request.user.role not in ['admin', 'moderator']:
+            return Response(
+                {"error": "Только админы и модераторы могут отклонять комментарии"}, 
+                status=403
+            )
+        
+        comment = self.get_object()
+        comment.approved = False
+        comment.save()
+        
+        return Response({
+            "message": "Комментарий отклонен",
+            "comment": AlbumCommentSerializer(comment, context={'request': request}).data
+        })
 
 class AlbumRatingViewSet(viewsets.ModelViewSet):
     serializer_class = AlbumRatingSerializer
@@ -853,3 +943,102 @@ class TrackRatingViewSet(viewsets.ModelViewSet):
         
         instance.delete()
         return Response({"message": "Оценка удалена"})
+
+
+class AlbumViewSet(viewsets.ModelViewSet):
+    serializer_class = AlbumSerializer
+    
+    def get_queryset(self):
+        queryset = Album.objects.select_related('artist', 'group', 'genre').prefetch_related('tracks')
+        return queryset
+    
+    def get_permissions(self):
+        if self.action in ['list', 'retrieve']:
+            return [AllowAny()]
+        elif self.action in ['create']:
+            return [IsAuthenticated(), IsArtistOrOwner()]
+        else:
+            return [IsAuthenticated(), IsArtistOrOwner()]
+    
+    def create(self, request):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        
+        if request.user.is_artist:
+            album = serializer.save(artist=request.user)
+        else:
+            return Response(
+                {"error": "Только артисты могут создавать альбомы"},
+                status=status.HTTP_403_FORBIDDEN
+            )
+        
+        return Response({
+            "message": "Альбом успешно создан",
+            "album": AlbumSerializer(album, context={'request': request}).data
+        }, status=status.HTTP_201_CREATED)
+    
+    def update(self, request, *args, **kwargs):
+        instance = self.get_object()
+        
+        if instance.artist != request.user:
+            return Response(
+                {"error": "Только автор альбома может его редактировать"},
+                status=status.HTTP_403_FORBIDDEN
+            )
+        
+        serializer = self.get_serializer(instance, data=request.data, partial=kwargs.get('partial', False))
+        serializer.is_valid(raise_exception=True)
+        album = serializer.save()
+        
+        return Response({
+            "message": "Альбом успешно обновлен",
+            "album": AlbumSerializer(album, context={'request': request}).data
+        })
+    
+    def destroy(self, request, *args, **kwargs):
+        instance = self.get_object()
+        
+        if instance.artist != request.user:
+            return Response(
+                {"error": "Только автор альбома может его удалить"},
+                status=status.HTTP_403_FORBIDDEN
+            )
+        
+        album_title = instance.title
+        self.perform_destroy(instance)
+        
+        return Response({
+            "message": f"Альбом '{album_title}' успешно удален"
+        })
+    
+    @action(detail=True, methods=['get'])
+    def tracks(self, request, pk=None):
+        album = self.get_object()
+        tracks = album.tracks.all()
+        serializer = TrackSerializer(tracks, many=True, context={'request': request})
+        
+        return Response({
+            "album": album.title,
+            "tracks_count": tracks.count(),
+            "tracks": serializer.data
+        })
+    
+    @action(detail=True, methods=['get'])
+    def average_rating(self, request, pk=None):
+        album = self.get_object()
+        
+        ratings = AlbumRating.objects.filter(album=album)
+        if ratings.exists():
+            from django.db.models import Avg
+            avg_rating = ratings.aggregate(Avg('rating'))['rating__avg']
+            return Response({
+                "album": album.title,
+                "average_rating": round(avg_rating, 2),
+                "total_ratings": ratings.count()
+            })
+        
+        return Response({
+            "album": album.title,
+            "average_rating": 0,
+            "total_ratings": 0
+        })

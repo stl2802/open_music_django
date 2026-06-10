@@ -160,6 +160,8 @@ class TrackComment(models.Model):
     created_at = models.DateTimeField(auto_now_add=True, verbose_name='Дата создания')
     updated_at = models.DateTimeField(auto_now=True, verbose_name='Дата обновления')
 
+    approved = models.BooleanField(default=False, verbose_name='Одобрено модератором')
+
     class Meta:
         verbose_name = 'Комментарий к треку'
         verbose_name_plural = 'Комментарии к трекам'
@@ -176,6 +178,7 @@ class AlbumComment(models.Model):
     likes = models.ManyToManyField('users.CustomUser', blank=True, related_name='liked_album_comments', verbose_name='Лайки')
     dislikes = models.ManyToManyField('users.CustomUser', blank=True, related_name='disliked_album_comments', verbose_name='Дизлайки')
     pinned = models.BooleanField(default=False, verbose_name='Закрепленный комментарий')
+    approved = models.BooleanField(default=False, verbose_name='Одобрено модератором')
     created_at = models.DateTimeField(auto_now_add=True, verbose_name='Дата создания')
     updated_at = models.DateTimeField(auto_now=True, verbose_name='Дата обновления')
 

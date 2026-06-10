@@ -38,9 +38,11 @@ class Command(BaseCommand):
                 
                 self.stdout.write(f'Найдено {len(superusers)} суперпользователей (будут сохранены)')
                 
+                self.clear_analytics_data()
                 self.clear_playlists_data()
                 self.clear_music_data()
                 self.clear_users_data()
+                self.clear_core_data()
                 
                 if superusers:
                     self.stdout.write('Восстанавливаем суперпользователей...')
@@ -106,3 +108,27 @@ class Command(BaseCommand):
         CustomUser.objects.all().delete()
         
         self.stdout.write('Данные пользователей очищены')
+
+    def clear_analytics_data(self):
+        from apps.analytics.models import (
+            PlaybackSession, TrackAnalytics, UserAnalytics, DailyStats
+        )
+        
+        self.stdout.write('Очищаем данные аналитики...')
+        
+        PlaybackSession.objects.all().delete()
+        TrackAnalytics.objects.all().delete()
+        UserAnalytics.objects.all().delete()
+        DailyStats.objects.all().delete()
+        
+        self.stdout.write('Данные аналитики очищены')
+
+    def clear_core_data(self):
+        from apps.core.models import SiteSettings
+        
+        self.stdout.write('Сбрасываем настройки сайта...')
+        
+        SiteSettings.objects.all().delete()
+        SiteSettings.load()
+        
+        self.stdout.write('Настройки сайта сброшены к дефолтным')

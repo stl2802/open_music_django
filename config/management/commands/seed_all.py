@@ -60,16 +60,17 @@ class Command(BaseCommand):
             with transaction.atomic():
                 self.stdout.write(self.style.SUCCESS('Начинаем заполнение базы данных...'))
                 
-                self.stdout.write('\nСоздаем пользователей...')
+                self.stdout.write('\n👥 Создаем пользователей...')
                 call_command('seed_users', '--users', users_count, '--all')
                 
-                # 2. Музыка
                 self.stdout.write('\n🎵 Создаем музыку...')
                 call_command('seed_music', '--tracks', tracks_count, '--all')
                 
-                # 3. Плейлисты
                 self.stdout.write('\n📋 Создаем плейлисты...')
                 call_command('seed_playlists', '--playlists', playlists_count, '--all')
+                
+                self.stdout.write('\n📊 Создаем аналитику...')
+                call_command('seed_analytics')
                 
                 elapsed_time = time.time() - start_time
                 

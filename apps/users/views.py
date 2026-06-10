@@ -46,6 +46,54 @@ class UserViewSet(viewsets.ModelViewSet):
             }, 
             status=status.HTTP_201_CREATED
         )
+    def destroy(self, request, *args, **kwargs):
+        if not request.user.is_authenticated:
+            return Response(
+                {"error": "Требуется аутентификация"},
+                status=status.HTTP_401_UNAUTHORIZED
+            )
+        if request.user.role != 'admin':
+            return Response(
+                {"error": "Только администраторы могут удалять пользователей"},
+                status=status.HTTP_403_FORBIDDEN
+            )
+        
+        user = self.get_object()
+        
+        if user == request.user:
+            return Response(
+                {"error": "Нельзя удалить самого себя"},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        
+        if user.role == 'admin':
+            return Response(
+                {"error": "Нельзя удалить другого администратора"},
+                status=status.HTTP_403_FORBIDDEN
+            )
+        
+        username = user.username
+        user.delete()
+        
+        return Response({
+            "message": f"Пользователь {username} успешно удален"
+        }, status=status.HTTP_200_OK)
+    
+    @action(detail=False, methods=['delete'])
+    def delete_me(self, request):
+        if not request.user.is_authenticated:
+            return Response(
+                {"error": "Требуется аутентификация"},
+                status=status.HTTP_401_UNAUTHORIZED
+            )
+        
+        username = request.user.username
+        request.user.delete()
+        
+        return Response({
+            "message": f"Ваш аккаунт {username} успешно удален"
+        }, status=status.HTTP_200_OK)
+        
     
     @action(detail=False, methods=['post'])
     def logout(self, request):
@@ -149,7 +197,7 @@ class UserViewSet(viewsets.ModelViewSet):
                 status=status.HTTP_401_UNAUTHORIZED
             )
         
-        from .models import PlaybackSession
+        from apps.analytics.models import PlaybackSession
         from apps.music.serializers import TrackSerializer
         
         sessions = PlaybackSession.objects.filter(

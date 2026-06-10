@@ -272,11 +272,13 @@ class TrackCommentSerializer(serializers.ModelSerializer):
         fields = ['id', 'user_id', 'user_name', 'user_avatar', 'track_id', 'track_title', 
                   'track_artist', 'content', 'likes_count', 'dislikes_count', 
                   'is_liked', 'is_disliked', 'is_owner', 'pinned', 
-                  'created_at', 'updated_at']
+                  'created_at', 'updated_at','approved']
         extra_kwargs = {
             'id': {'read_only': True},
             'created_at': {'read_only': True},
             'updated_at': {'read_only': True},
+            'approved': {'read_only': True},
+            'pinned': {'read_only': True},
         }
     
     def get_likes_count(self, obj):
@@ -324,12 +326,14 @@ class AlbumCommentSerializer(serializers.ModelSerializer):
         model = AlbumComment
         fields = ['id', 'user_id', 'user_name', 'user_avatar', 'album_id', 'album_title',
                   'content', 'likes_count', 'dislikes_count', 
-                  'is_liked', 'is_disliked', 'is_owner', 'pinned', 
+                  'is_liked', 'is_disliked', 'is_owner', 'pinned', 'approved',
                   'created_at', 'updated_at']
         extra_kwargs = {
             'id': {'read_only': True},
             'created_at': {'read_only': True},
             'updated_at': {'read_only': True},
+            'approved': {'read_only': True},
+            'pinned': {'read_only': True},
         }
     
     def get_likes_count(self, obj):

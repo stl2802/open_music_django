@@ -26,7 +26,7 @@ from rest_framework.routers import DefaultRouter
 
 # Импортируем все ViewSet'ы
 from apps.users.views import UserViewSet, BandViewSet
-from apps.music.views import TrackViewSet, TrackFileViewSet, TrackCommentViewSet, AlbumCommentViewSet, AlbumRatingViewSet, TrackRatingViewSet, SecureDownloadView
+from apps.music.views import TrackViewSet, AlbumViewSet, TrackFileViewSet, TrackCommentViewSet, AlbumCommentViewSet, AlbumRatingViewSet, TrackRatingViewSet, SecureDownloadView
 from apps.playlists.views import PlaylistViewSet, PlaylistCategoryViewSet, FavoriteTrackViewSet
 
 # Создаем единый роутер
@@ -38,6 +38,7 @@ router.register(r'bands', BandViewSet, basename='bands')
 
 # Регистрируем music
 router.register(r'tracks', TrackViewSet, basename='tracks')
+router.register(r'albums', AlbumViewSet, basename='albums')
 router.register(r'track-files', TrackFileViewSet, basename='track-files')
 router.register(r'track-comments', TrackCommentViewSet, basename='track-comments')
 router.register(r'album-comments', AlbumCommentViewSet, basename='album-comments')
@@ -57,6 +58,8 @@ urlpatterns = [
         path('verify/', TokenVerifyView.as_view(), name='token_verify'),
     ])),
     path('api/', include(router.urls)),
+    path('api/settings/', include('apps.core.urls')),
+    path('api/analytics/', include('apps.analytics.urls')),
     path('api/music/download/<str:token>/', SecureDownloadView.as_view(), name='secure-download'),
 ]
 

@@ -80,10 +80,8 @@ class PlaylistViewSet(viewsets.ModelViewSet):
         playlist = serializer.save(owner=request.user)
         track_ids = request.data.get('tracks', [])
         if track_ids:
-            unique_track_ids = list(track_ids)
-            
-            playlist_tracks_to_create = [PlaylistTrack(playlist=playlist, track_id=track_id) for track_id in unique_track_ids]
-            
+            valid_tracks = Track.objects.filter(id__in=track_ids, status='published')
+            playlist_tracks_to_create = [PlaylistTrack(playlist=playlist, track=track) for track in valid_tracks]
             PlaylistTrack.objects.bulk_create(playlist_tracks_to_create, ignore_conflicts=True)
         return Response({
             "message": "Плейлист успешно создан",

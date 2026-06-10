@@ -45,6 +45,8 @@ INSTALLED_APPS = [
     'apps.users',
     'apps.music',
     'apps.playlists',
+    'apps.core',
+    'apps.analytics',
 ]
 
 from datetime import timedelta

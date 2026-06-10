@@ -4,8 +4,7 @@ from django.utils.html import format_html
 from django.urls import reverse
 from django.utils.safestring import mark_safe
 from .models import (
-    CustomUser, UserProfile, UserSubscription, Band, Comment,
-    UserAnalytics, DailyStats, PlaybackSession, TrackAnalytics
+    CustomUser, UserProfile, UserSubscription, Band, Comment
 )
 
 
@@ -157,64 +156,6 @@ class CommentAdmin(admin.ModelAdmin):
         self.message_user(request, f'{updated} комментариев откреплено.')
     unpin_comments.short_description = 'Открепить'
 
-
-@admin.register(UserAnalytics)
-class UserAnalyticsAdmin(admin.ModelAdmin):
-    list_display = (
-        'user', 'total_listening_time', 'tracks_discovered', 
-        'playlists_created', 'get_top_genre'
-    )
-    list_filter = ('user__is_artist',)
-    search_fields = ('user__username',)
-    readonly_fields = ('user',)
-    
-    def get_top_genre(self, obj):
-        """Топ жанр пользователя"""
-        if obj.favorite_genres:
-            top_genre = max(obj.favorite_genres.items(), key=lambda x: x[1], default=None)
-            return f'{top_genre[0]} ({top_genre[1]}%)' if top_genre else 'Нет данных'
-        return 'Нет данных'
-    get_top_genre.short_description = 'Топ жанр'
-
-
-@admin.register(DailyStats)
-class DailyStatsAdmin(admin.ModelAdmin):    
-    list_display = (
-        'date', 'total_plays', 'unique_users', 'new_registrations', 
-        'new_tracks_uploaded', 'total_listening_time'
-    )
-    date_hierarchy = 'date'
-    ordering = ('-date',)
-    
-    def has_add_permission(self, request):
-        """Запрещаем ручное добавление - только через автоматику"""
-        return False
-
-
-@admin.register(PlaybackSession)
-class PlaybackSessionAdmin(admin.ModelAdmin):
-    list_display = (
-        'user', 'track', 'started_at', 'duration_listened', 
-        'completed', 'source'
-    )
-    list_filter = ('completed', 'source', 'started_at')
-    search_fields = ('user__username', 'track__title')
-    date_hierarchy = 'started_at'
-    readonly_fields = ('started_at',)
-
-
-@admin.register(TrackAnalytics)
-class TrackAnalyticsAdmin(admin.ModelAdmin):
-    list_display = (
-        'track', 'total_plays', 'unique_listeners', 
-        'completion_rate', 'skip_rate', 'updated_at'
-    )
-    search_fields = ('track__title', 'track__artist__username')
-    readonly_fields = ('track', 'updated_at')
-    
-    def has_add_permission(self, request):
-        """Запрещаем ручное добавление"""
-        return False
 
 admin.site.site_header = 'Open Music - Админ панель'
 admin.site.site_title = 'Open Music Admin'

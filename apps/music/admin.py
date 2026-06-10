@@ -4,7 +4,7 @@ from django.utils.safestring import mark_safe
 from django.urls import reverse
 from .models import (
     Genre, Album, Track, TrackFile, TrackLike,
-    TrackDislike, TrackComment
+    TrackDislike, TrackComment, AlbumComment, AlbumRating, TrackRating
 )
 
 
@@ -230,3 +230,38 @@ class TrackCommentAdmin(admin.ModelAdmin):
         """Предпросмотр комментария"""
         return obj.content[:100] + '...' if len(obj.content) > 100 else obj.content
     get_content_preview.short_description = 'Комментарий'
+
+
+@admin.register(AlbumComment)
+class AlbumCommentAdmin(admin.ModelAdmin):
+    """Админка комментариев к альбомам"""
+    
+    list_display = ('album', 'user', 'get_content_preview', 'pinned', 'created_at')
+    list_filter = ('created_at', 'pinned')
+    search_fields = ('album__title', 'user__username', 'content')
+    date_hierarchy = 'created_at'
+    
+    def get_content_preview(self, obj):
+        """Предпросмотр комментария"""
+        return obj.content[:100] + '...' if len(obj.content) > 100 else obj.content
+    get_content_preview.short_description = 'Комментарий'
+
+
+@admin.register(AlbumRating)
+class AlbumRatingAdmin(admin.ModelAdmin):
+    """Админка оценок альбомов"""
+    
+    list_display = ('album', 'user', 'rating', 'created_at', 'updated_at')
+    list_filter = ('rating', 'created_at')
+    search_fields = ('album__title', 'user__username')
+    date_hierarchy = 'created_at'
+
+
+@admin.register(TrackRating)
+class TrackRatingAdmin(admin.ModelAdmin):
+    """Админка оценок треков"""
+    
+    list_display = ('track', 'user', 'rating', 'created_at', 'updated_at')
+    list_filter = ('rating', 'created_at')
+    search_fields = ('track__title', 'user__username')
+    date_hierarchy = 'created_at'
