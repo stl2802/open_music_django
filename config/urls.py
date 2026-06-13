@@ -14,58 +14,77 @@ Including another URLconf
     1. Import the include() function: from django.urls import include, path
     2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
 """
-from django.contrib import admin
-from django.urls import path, include
+
 from django.conf import settings
-from rest_framework_simplejwt.views import (
-    TokenObtainPairView,
-    TokenRefreshView,
-    TokenVerifyView,
-)
+from django.contrib import admin
+from django.urls import include, path
+
 from rest_framework.routers import DefaultRouter
+from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView, TokenVerifyView
+
+from apps.music.views import (
+    AlbumCommentViewSet,
+    AlbumRatingViewSet,
+    AlbumViewSet,
+    SecureDownloadView,
+    TrackCommentViewSet,
+    TrackFileViewSet,
+    TrackRatingViewSet,
+    TrackViewSet,
+)
+from apps.playlists.views import FavoriteTrackViewSet, PlaylistCategoryViewSet, PlaylistViewSet
+from apps.users.oauth_views import oauth_error, oauth_success
 
 # Импортируем все ViewSet'ы
-from apps.users.views import UserViewSet, BandViewSet
-from apps.music.views import TrackViewSet, AlbumViewSet, TrackFileViewSet, TrackCommentViewSet, AlbumCommentViewSet, AlbumRatingViewSet, TrackRatingViewSet, SecureDownloadView
-from apps.playlists.views import PlaylistViewSet, PlaylistCategoryViewSet, FavoriteTrackViewSet
+from apps.users.views import BandViewSet, UserViewSet
 
 # Создаем единый роутер
 router = DefaultRouter()
 
 # Регистрируем users
-router.register(r'users', UserViewSet, basename='users')
-router.register(r'bands', BandViewSet, basename='bands')
+router.register(r"users", UserViewSet, basename="users")
+router.register(r"bands", BandViewSet, basename="bands")
 
 # Регистрируем music
-router.register(r'tracks', TrackViewSet, basename='tracks')
-router.register(r'albums', AlbumViewSet, basename='albums')
-router.register(r'track-files', TrackFileViewSet, basename='track-files')
-router.register(r'track-comments', TrackCommentViewSet, basename='track-comments')
-router.register(r'album-comments', AlbumCommentViewSet, basename='album-comments')
-router.register(r'album-ratings', AlbumRatingViewSet, basename='album-ratings')
-router.register(r'track-ratings', TrackRatingViewSet, basename='track-ratings')
+router.register(r"tracks", TrackViewSet, basename="tracks")
+router.register(r"albums", AlbumViewSet, basename="albums")
+router.register(r"track-files", TrackFileViewSet, basename="track-files")
+router.register(r"track-comments", TrackCommentViewSet, basename="track-comments")
+router.register(r"album-comments", AlbumCommentViewSet, basename="album-comments")
+router.register(r"album-ratings", AlbumRatingViewSet, basename="album-ratings")
+router.register(r"track-ratings", TrackRatingViewSet, basename="track-ratings")
 
 # Регистрируем playlists
-router.register(r'playlists', PlaylistViewSet, basename='playlists')
-router.register(r'playlist-categories', PlaylistCategoryViewSet, basename='playlist-categories')
-router.register(r'favorite-tracks', FavoriteTrackViewSet, basename='favorite-tracks')
+router.register(r"playlists", PlaylistViewSet, basename="playlists")
+router.register(r"playlist-categories", PlaylistCategoryViewSet, basename="playlist-categories")
+router.register(r"favorite-tracks", FavoriteTrackViewSet, basename="favorite-tracks")
 
 urlpatterns = [
-    path('admin/', admin.site.urls),
-    path('api/auth/', include([
-        path('login/', TokenObtainPairView.as_view(), name='token_obtain_pair'),
-        path('refresh/', TokenRefreshView.as_view(), name='token_refresh'),
-        path('verify/', TokenVerifyView.as_view(), name='token_verify'),
-    ])),
-    path('api/', include(router.urls)),
-    path('api/settings/', include('apps.core.urls')),
-    path('api/analytics/', include('apps.analytics.urls')),
-    path('api/music/download/<str:token>/', SecureDownloadView.as_view(), name='secure-download'),
+    path("admin/", admin.site.urls),
+    path(
+        "api/auth/",
+        include(
+            [
+                path("login/", TokenObtainPairView.as_view(), name="token_obtain_pair"),
+                path("refresh/", TokenRefreshView.as_view(), name="token_refresh"),
+                path("verify/", TokenVerifyView.as_view(), name="token_verify"),
+                path("success/", oauth_success, name="oauth_success"),
+                path("error/", oauth_error, name="oauth_error"),
+            ]
+        ),
+    ),
+    path("api/", include(router.urls)),
+    path("api/settings/", include("apps.core.urls")),
+    path("api/analytics/", include("apps.analytics.urls")),
+    path("api/music/download/<str:token>/", SecureDownloadView.as_view(), name="secure-download"),
+    path("oauth/", include("social_django.urls", namespace="social")),  # OAuth2 URLs
 ]
 
 # DRF browsable API только в DEBUG режиме
 if settings.DEBUG:
     from django.conf import settings
+
     urlpatterns += [
-        path('api-auth/', include('rest_framework.urls')),
+        path("api-auth/", include("rest_framework.urls")),
+        path("silk/", include("silk.urls", namespace="silk")),  # Django Silk UI
     ]

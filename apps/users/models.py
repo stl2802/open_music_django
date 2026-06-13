@@ -151,3 +151,36 @@ class Comment(models.Model):
         verbose_name_plural = "Комментарии"
         ordering = ["-created_at"]
         indexes = [models.Index(fields=["created_at"])]
+
+
+class SocialAccount(models.Model):
+    """
+    Модель для хранения информации о социальных аккаунтах пользователя
+    """
+
+    PROVIDER_CHOICES = [
+        ("yandex", "Яндекс"),
+        ("spotify", "Spotify"),
+        ("google", "Google"),
+        ("vk", "ВКонтакте"),
+    ]
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="social_accounts", verbose_name="Пользователь"
+    )
+    provider = models.CharField(max_length=50, choices=PROVIDER_CHOICES, verbose_name="Провайдер")
+    provider_user_id = models.CharField(max_length=255, verbose_name="ID пользователя у провайдера")
+    access_token = models.TextField(blank=True, verbose_name="Access Token")
+    refresh_token = models.TextField(blank=True, verbose_name="Refresh Token")
+    expires_at = models.DateTimeField(null=True, blank=True, verbose_name="Время истечения токена")
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name="Дата создания")
+    updated_at = models.DateTimeField(auto_now=True, verbose_name="Дата обновления")
+
+    class Meta:
+        verbose_name = "Социальный аккаунт"
+        verbose_name_plural = "Социальные аккаунты"
+        unique_together = [["provider", "provider_user_id"]]
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.user.username} - {self.get_provider_display()}"

@@ -42,6 +42,8 @@ INSTALLED_APPS = [
     "rest_framework_simplejwt",
     "simple_history",
     "django_filters",
+    "silk",
+    "social_django",
     "config",
     "apps.users",
     "apps.music",
@@ -59,13 +61,21 @@ REST_FRAMEWORK = {
         "rest_framework.permissions.IsAuthenticated",
     ],
     "DEFAULT_FILTER_BACKENDS": [
-        "django_filters.rest_framework.DjangoFilterBackend",
+        "django_filters.rest_framework.backends.DjangoFilterBackend",
         "rest_framework.filters.SearchFilter",
         "rest_framework.filters.OrderingFilter",
     ],
     "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
     "PAGE_SIZE": 20,
 }
+
+AUTHENTICATION_BACKENDS = (
+    "social_core.backends.yandex.YandexOAuth2",
+    "social_core.backends.spotify.SpotifyOAuth2",
+    "social_core.backends.google.GoogleOAuth2",
+    "social_core.backends.vk.VKOAuth2",
+    "django.contrib.auth.backends.ModelBackend",
+)
 
 SIMPLE_JWT = {
     "ACCESS_TOKEN_LIFETIME": timedelta(hours=1),
@@ -94,6 +104,7 @@ MIDDLEWARE = [
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "simple_history.middleware.HistoryRequestMiddleware",
+    "silk.middleware.SilkyMiddleware",
 ]
 
 ROOT_URLCONF = "config.urls"
@@ -109,6 +120,8 @@ TEMPLATES = [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
+                "social_django.context_processors.backends",
+                "social_django.context_processors.login_redirect",
             ],
         },
     },
@@ -171,3 +184,57 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 # Custom user model
 AUTH_USER_MODEL = "users.CustomUser"
+
+# Django Silk
+if DEBUG:
+    SILKY_PYTHON_PROFILER = True
+    SILKY_PYTHON_PROFILER_BINARY = True
+    SILKY_MAX_REQUEST_BODY_SIZE = 1024
+    SILKY_MAX_RESPONSE_BODY_SIZE = 1024
+    SILKY_INTERCEPT_PERCENT = 100
+    SILKY_MAX_RECORDED_REQUESTS = 10000
+    SILKY_META = True
+    SILKY_ANALYZE_QUERIES = True
+
+# OAuth2 настройки
+# Яндекс OAuth2
+SOCIAL_AUTH_YANDEX_OAUTH2_KEY = ""  # Client ID от Яндекс
+SOCIAL_AUTH_YANDEX_OAUTH2_SECRET = ""  # Client Secret от Яндекс
+
+# Spotify OAuth2
+SOCIAL_AUTH_SPOTIFY_KEY = ""  # Client ID от Spotify
+SOCIAL_AUTH_SPOTIFY_SECRET = ""  # Client Secret от Spotify
+SOCIAL_AUTH_SPOTIFY_SCOPE = ["user-read-email", "user-library-read", "playlist-read-private"]
+
+# Google OAuth2
+SOCIAL_AUTH_GOOGLE_OAUTH2_KEY = (
+    "424145873641-tkd5r40ju2brhhskdnte7h61bfpt7ljg.apps.googleusercontent.com"  # Client ID от Google
+)
+SOCIAL_AUTH_GOOGLE_OAUTH2_SECRET = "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"  # Client Secret от Google
+
+# VK OAuth2
+SOCIAL_AUTH_VK_OAUTH2_KEY = ""  # Application ID от VK
+SOCIAL_AUTH_VK_OAUTH2_SECRET = ""  # Secure key от VK
+SOCIAL_AUTH_VK_OAUTH2_SCOPE = ["email"]
+
+SOCIAL_AUTH_URL_NAMESPACE = "social"
+SOCIAL_AUTH_LOGIN_REDIRECT_URL = "/api/auth/success/"
+SOCIAL_AUTH_LOGIN_ERROR_URL = "/api/auth/error/"
+
+SOCIAL_AUTH_USER_MODEL = "users.CustomUser"
+
+# Pipeline
+SOCIAL_AUTH_PIPELINE = (
+    "social_core.pipeline.social_auth.social_details",
+    "social_core.pipeline.social_auth.social_uid",
+    "social_core.pipeline.social_auth.auth_allowed",
+    "social_core.pipeline.social_auth.social_user",
+    "social_core.pipeline.user.get_username",
+    "social_core.pipeline.user.create_user",
+    "apps.users.pipeline.create_user_profile",
+    "social_core.pipeline.social_auth.associate_user",
+    "social_core.pipeline.social_auth.load_extra_data",
+    "social_core.pipeline.user.user_details",
+)
+
+SOCIAL_AUTH_PROTECTED_USER_FIELDS = ["email"]

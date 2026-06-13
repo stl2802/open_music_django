@@ -11,6 +11,7 @@ django-redis==5.4.0
 djangorestframework-simplejwt==5.3.1
 dj-rest-auth==6.0.0  # заменили django-rest-auth (deprecated)
 django-allauth==65.2.0
+social-auth-app-django==5.4.2  # OAuth2 для Яндекс, VK, Google, Spotify
 django-phonenumber-field==8.0.0
 phonenumberslite==8.13.49
 
@@ -38,6 +39,8 @@ boto3==1.35.76  # AWS SDK для загрузки файлов
 
 # Monitoring & Error Tracking
 sentry-sdk==2.19.0  # отслеживание ошибок в production
+django-silk==5.3.0  # профилирование запросов (только для разработки)
+gunicorn==23.0.0  # WSGI HTTP Server для production
 
 # Environment & Configuration
 python-dotenv==1.0.1  # загрузка переменных из .env

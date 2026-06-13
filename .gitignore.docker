@@ -1,0 +1,19 @@
+# Добавь это в существующий .gitignore
+
+# Docker
+.env
+.env.production
+docker-compose.override.yml
+
+# Volumes data (если вдруг создашь локальные папки)
+/postgres_data/
+/redis_data/
+/media_data/
+/staticfiles/
+
+# SSL Certificates
+/certbot/
+
+# Backups
+*.sql
+backup_*.sql

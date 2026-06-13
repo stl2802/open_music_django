@@ -1,35 +1,30 @@
 from django.db.models import Count, Q
 
-import django_filters
+from django_filters.filters import BooleanFilter, CharFilter, ChoiceFilter, DateFilter, NumberFilter, OrderingFilter
+from django_filters.filterset import FilterSet
 
 from .models import Album, Track
 
 
-class TrackFilter(django_filters.FilterSet):
-    title = django_filters.CharFilter(lookup_expr="icontains", label="Название трека")
-    artist = django_filters.CharFilter(field_name="artist__username", lookup_expr="icontains", label="Артист")
-    genre = django_filters.CharFilter(field_name="genre__name", lookup_expr="iexact", label="Жанр")
-    status = django_filters.ChoiceFilter(
-        choices=[("draft", "Черновик"), ("published", "Опубликовано")], label="Статус"
-    )
-    is_explicit = django_filters.BooleanFilter(label="Explicit контент")
+class TrackFilter(FilterSet):
+    title = CharFilter(lookup_expr="icontains", label="Название трека")
+    artist = CharFilter(field_name="artist__username", lookup_expr="icontains", label="Артист")
+    genre = CharFilter(field_name="genre__name", lookup_expr="iexact", label="Жанр")
+    status = ChoiceFilter(choices=[("draft", "Черновик"), ("published", "Опубликовано")], label="Статус")
+    is_explicit = BooleanFilter(label="Explicit контент")
 
-    release_date_from = django_filters.DateFilter(field_name="release_date", lookup_expr="gte", label="Дата релиза от")
-    release_date_to = django_filters.DateFilter(field_name="release_date", lookup_expr="lte", label="Дата релиза до")
+    release_date_from = DateFilter(field_name="release_date", lookup_expr="gte", label="Дата релиза от")
+    release_date_to = DateFilter(field_name="release_date", lookup_expr="lte", label="Дата релиза до")
 
-    duration_min = django_filters.NumberFilter(
-        field_name="duration", lookup_expr="gte", label="Минимальная длительность (сек)"
-    )
-    duration_max = django_filters.NumberFilter(
-        field_name="duration", lookup_expr="lte", label="Максимальная длительность (сек)"
-    )
+    duration_min = NumberFilter(field_name="duration", lookup_expr="gte", label="Минимальная длительность (сек)")
+    duration_max = NumberFilter(field_name="duration", lookup_expr="lte", label="Максимальная длительность (сек)")
 
-    bitrate_min = django_filters.NumberFilter(field_name="bitrate", lookup_expr="gte", label="Минимальный битрейт")
-    bitrate_max = django_filters.NumberFilter(field_name="bitrate", lookup_expr="lte", label="Максимальный битрейт")
+    bitrate_min = NumberFilter(field_name="bitrate", lookup_expr="gte", label="Минимальный битрейт")
+    bitrate_max = NumberFilter(field_name="bitrate", lookup_expr="lte", label="Максимальный битрейт")
 
-    search = django_filters.CharFilter(method="filter_search", label="Поиск")
+    search = CharFilter(method="filter_search", label="Поиск")
 
-    ordering = django_filters.OrderingFilter(
+    ordering = OrderingFilter(
         fields=(
             ("created_at", "created_at"),
             ("release_date", "release_date"),
@@ -57,25 +52,23 @@ class TrackFilter(django_filters.FilterSet):
         )
 
 
-class AlbumFilter(django_filters.FilterSet):
-    title = django_filters.CharFilter(lookup_expr="icontains", label="Название альбома")
-    artist = django_filters.CharFilter(field_name="artist__username", lookup_expr="icontains", label="Артист")
-    group = django_filters.CharFilter(field_name="group__name", lookup_expr="icontains", label="Группа")
-    genre = django_filters.CharFilter(field_name="genre__name", lookup_expr="iexact", label="Жанр")
+class AlbumFilter(FilterSet):
+    title = CharFilter(lookup_expr="icontains", label="Название альбома")
+    artist = CharFilter(field_name="artist__username", lookup_expr="icontains", label="Артист")
+    group = CharFilter(field_name="group__name", lookup_expr="icontains", label="Группа")
+    genre = CharFilter(field_name="genre__name", lookup_expr="iexact", label="Жанр")
 
-    release_date_from = django_filters.DateFilter(field_name="release_date", lookup_expr="gte", label="Дата релиза от")
-    release_date_to = django_filters.DateFilter(field_name="release_date", lookup_expr="lte", label="Дата релиза до")
+    release_date_from = DateFilter(field_name="release_date", lookup_expr="gte", label="Дата релиза от")
+    release_date_to = DateFilter(field_name="release_date", lookup_expr="lte", label="Дата релиза до")
 
-    has_cover = django_filters.BooleanFilter(
-        field_name="cover", lookup_expr="isnull", exclude=True, label="С обложкой"
-    )
+    has_cover = BooleanFilter(field_name="cover", lookup_expr="isnull", exclude=True, label="С обложкой")
 
-    min_tracks = django_filters.NumberFilter(method="filter_min_tracks", label="Минимум треков")
-    max_tracks = django_filters.NumberFilter(method="filter_max_tracks", label="Максимум треков")
+    min_tracks = NumberFilter(method="filter_min_tracks", label="Минимум треков")
+    max_tracks = NumberFilter(method="filter_max_tracks", label="Максимум треков")
 
-    search = django_filters.CharFilter(method="filter_search", label="Поиск")
+    search = CharFilter(method="filter_search", label="Поиск")
 
-    ordering = django_filters.OrderingFilter(
+    ordering = OrderingFilter(
         fields=(
             ("created_at", "created_at"),
             ("release_date", "release_date"),
