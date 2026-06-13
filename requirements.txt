@@ -50,6 +50,8 @@ daphne==4.1.2  # ASGI сервер
 # Code Quality
 black==24.10.0  # форматирование кода
 flake8==7.1.1  # линтер
+isort==5.13.2
+autoflake
 pre-commit==4.0.1  # git hooks
 
 # Testing Framework

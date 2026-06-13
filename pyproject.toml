@@ -1,0 +1,20 @@
+[tool.black]
+line-length = 119          # 119 - золотой стандарт для Django
+target-version = ['py310', 'py311', 'py312']
+include = '\.pyi?$'
+extend-exclude = '''
+/(
+  \.git
+  | \.venv
+  | venv
+  | migrations
+)/
+'''
+
+[tool.isort]
+profile = "black"    
+line_length = 119
+skip = ["migrations", "venv", ".venv", "node_modules"]
+known_django = ["django"]
+known_first_party = ["config"] # <-- ЗАМЕНИ на имя твоего главного приложения
+sections = ["FUTURE", "STDLIB", "DJANGO", "THIRDPARTY", "FIRSTPARTY", "LOCALFOLDER"]

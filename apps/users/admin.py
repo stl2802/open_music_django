@@ -1,162 +1,177 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
 from django.utils.html import format_html
-from django.urls import reverse
-from django.utils.safestring import mark_safe
-from .models import (
-    CustomUser, UserProfile, UserSubscription, Band, Comment
-)
+
+from simple_history.admin import SimpleHistoryAdmin
+
+from .models import Band, Comment, CustomUser, UserProfile, UserSubscription
 
 
 @admin.register(CustomUser)
-class CustomUserAdmin(UserAdmin):
-    list_display = ('username', 'email', 'get_avatar', 'is_artist', \
-                    'is_verified', 'is_staff', 'date_joined', 'get_stats')
-    list_filter = ('is_artist', 'is_verified', 'is_staff', 'is_superuser', 'is_active', 'date_joined')
-    search_fields = ('username', 'email', 'first_name', 'last_name')
-    ordering = ('-date_joined',)
-    
-    fieldsets = UserAdmin.fieldsets + (
-        ('Дополнительная информация', {
-            'fields': ('avatar', 'birth_date', 'phone', 'is_artist', 'is_verified')
-        }),
+class CustomUserAdmin(SimpleHistoryAdmin, UserAdmin):
+    list_display = (
+        "username",
+        "email",
+        "get_avatar",
+        "is_artist",
+        "is_verified",
+        "is_staff",
+        "date_joined",
+        "get_stats",
     )
-    
-    readonly_fields = ('date_joined', 'last_login', 'get_stats')
-    
+    list_filter = ("is_artist", "is_verified", "is_staff", "is_superuser", "is_active", "date_joined")
+    search_fields = ("username", "email", "first_name", "last_name")
+    ordering = ("-date_joined",)
+
+    fieldsets = UserAdmin.fieldsets + (
+        ("Дополнительная информация", {"fields": ("avatar", "birth_date", "phone", "is_artist", "is_verified")}),
+    )
+
+    readonly_fields = ("date_joined", "last_login", "get_stats")
+
     def get_avatar(self, obj):
         if obj.avatar:
-            return format_html('<img src="{}" width="30" height="30" style="border-radius: 50%;" />',\
-                               obj.avatar.url)
-        return 'Нет аватара'
-    get_avatar.short_description = 'Аватар'
-    
+            return format_html('<img src="{}" width="30" height="30" style="border-radius: 50%;" />', obj.avatar.url)
+        return "Нет аватара"
+
+    get_avatar.short_description = "Аватар"
+
     def get_stats(self, obj):
         try:
             analytics = obj.useranalytics
             return format_html(
-                                '<strong>Время:</strong> {}<br><strong>Треков найдено:</strong> {}<br><strong>Плейлистов:</strong> {}',\
-                               analytics.total_listening_time,analytics.tracks_discovered,analytics.playlists_created)
+                "<strong>Время:</strong> {}<br><strong>Треков найдено:</strong> {}<br><strong>Плейлистов:</strong> {}",
+                analytics.total_listening_time,
+                analytics.tracks_discovered,
+                analytics.playlists_created,
+            )
         except:
-            return 'Нет данных'
-    get_stats.short_description = 'Статистика'
-    
-    actions = ['make_artist', 'make_verified', 'remove_artist_status']
-    
+            return "Нет данных"
+
+    get_stats.short_description = "Статистика"
+
+    actions = ["make_artist", "make_verified", "remove_artist_status"]
+
     def make_artist(self, request, queryset):
         """Сделать артистом"""
         updated = queryset.update(is_artist=True)
-        self.message_user(request, f'{updated} пользователей стали артистами.')
-    make_artist.short_description = 'Сделать артистом'
-    
+        self.message_user(request, f"{updated} пользователей стали артистами.")
+
+    make_artist.short_description = "Сделать артистом"
+
     def make_verified(self, request, queryset):
         """Верифицировать пользователей"""
         updated = queryset.update(is_verified=True)
-        self.message_user(request, f'{updated} пользователей верифицированы.')
-    make_verified.short_description = 'Верифицировать'
-    
+        self.message_user(request, f"{updated} пользователей верифицированы.")
+
+    make_verified.short_description = "Верифицировать"
+
     def remove_artist_status(self, request, queryset):
         """Убрать статус артиста"""
         updated = queryset.update(is_artist=False)
-        self.message_user(request, f'У {updated} пользователей убран статус артиста.')
-    remove_artist_status.short_description = 'Убрать статус артиста'
+        self.message_user(request, f"У {updated} пользователей убран статус артиста.")
+
+    remove_artist_status.short_description = "Убрать статус артиста"
+
 
 class UserProfileInline(admin.StackedInline):
     """Инлайн для профиля пользователя"""
+
     model = UserProfile
     extra = 0
-    fields = ('bio', 'location', 'website', 'about','lovest_track', 'lovest_artist')
-    
+    fields = ("bio", "location", "website", "about", "lovest_track", "lovest_artist")
+
 
 @admin.register(UserProfile)
 class UserProfileAdmin(admin.ModelAdmin):
     """Админка профилей пользователей"""
-    
-    list_display = (
-        'user', 'get_user_type', 'location', 'get_favorite_genres_count'
-    )
-    list_filter = ('user__is_artist', 'user__is_verified')
-    search_fields = ('user__username', 'user__email', 'location', 'bio')
-    
+
+    list_display = ("user", "get_user_type", "location", "get_favorite_genres_count")
+    list_filter = ("user__is_artist", "user__is_verified")
+    search_fields = ("user__username", "user__email", "location", "bio")
+
     fieldsets = (
-        ('Основная информация', {
-            'fields': ('user', 'bio', 'about', 'location', 'website')
-        }),
-        ('Предпочтения', {
-            'fields': ('lovest_track', 'lovest_artist', 'favourite_genres')
-        }),
+        ("Основная информация", {"fields": ("user", "bio", "about", "location", "website")}),
+        ("Предпочтения", {"fields": ("lovest_track", "lovest_artist", "favourite_genres")}),
     )
-    
-    filter_horizontal = ('favourite_genres',)
-    
+
+    filter_horizontal = ("favourite_genres",)
+
     def get_user_type(self, obj):
         """Тип пользователя"""
         if obj.user.is_artist:
-            return 'Артист'
-        return 'Слушатель'
-    get_user_type.short_description = 'Тип'
-    
+            return "Артист"
+        return "Слушатель"
+
+    get_user_type.short_description = "Тип"
+
     def get_favorite_genres_count(self, obj):
         """Количество любимых жанров"""
         return obj.favourite_genres.count()
-    get_favorite_genres_count.short_description = 'Жанров'
+
+    get_favorite_genres_count.short_description = "Жанров"
 
 
 @admin.register(UserSubscription)
 class UserSubscriptionAdmin(admin.ModelAdmin):
-    list_display = ('subscriber', 'target_user', 'get_target_type', 'created_at')
-    list_filter = ('target_user__is_artist', 'created_at')
-    search_fields = ('subscriber__username', 'target_user__username')
-    date_hierarchy = 'created_at'
-    
+    list_display = ("subscriber", "target_user", "get_target_type", "created_at")
+    list_filter = ("target_user__is_artist", "created_at")
+    search_fields = ("subscriber__username", "target_user__username")
+    date_hierarchy = "created_at"
+
     def get_target_type(self, obj):
         """На кого подписан"""
         if obj.target_user.is_artist:
-            return 'Артист'
-        return 'Слушатель'
-    get_target_type.short_description = 'Тип цели'
+            return "Артист"
+        return "Слушатель"
+
+    get_target_type.short_description = "Тип цели"
 
 
 @admin.register(Band)
 class BandAdmin(admin.ModelAdmin):
-    list_display = ('name', 'get_members_count', 'created_at')
-    search_fields = ('name',)
-    filter_horizontal = ('members',)
-    date_hierarchy = 'created_at'
-    
+    list_display = ("name", "get_members_count", "created_at")
+    search_fields = ("name",)
+    filter_horizontal = ("members",)
+    date_hierarchy = "created_at"
+
     def get_members_count(self, obj):
         """Количество участников"""
         return obj.members.count()
-    get_members_count.short_description = 'Участников'
+
+    get_members_count.short_description = "Участников"
 
 
 @admin.register(Comment)
 class CommentAdmin(admin.ModelAdmin):
-    list_display = ('get_short_content', 'user', 'pinned', 'created_at')
-    list_filter = ('pinned', 'created_at')
-    search_fields = ('content', 'user__username')
-    date_hierarchy = 'created_at'
-    
+    list_display = ("get_short_content", "user", "pinned", "created_at")
+    list_filter = ("pinned", "created_at")
+    search_fields = ("content", "user__username")
+    date_hierarchy = "created_at"
+
     def get_short_content(self, obj):
         """Короткое содержание комментария"""
-        return obj.content[:50] + '...' if len(obj.content) > 50 else obj.content
-    get_short_content.short_description = 'Содержание'
-    
-    actions = ['pin_comments', 'unpin_comments']
-    
+        return obj.content[:50] + "..." if len(obj.content) > 50 else obj.content
+
+    get_short_content.short_description = "Содержание"
+
+    actions = ["pin_comments", "unpin_comments"]
+
     def pin_comments(self, request, queryset):
         """Закрепить комментарии"""
         updated = queryset.update(pinned=True)
-        self.message_user(request, f'{updated} комментариев закреплено.')
-    pin_comments.short_description = 'Закрепить'
-    
+        self.message_user(request, f"{updated} комментариев закреплено.")
+
+    pin_comments.short_description = "Закрепить"
+
     def unpin_comments(self, request, queryset):
         """Открепить комментарии"""
         updated = queryset.update(pinned=False)
-        self.message_user(request, f'{updated} комментариев откреплено.')
-    unpin_comments.short_description = 'Открепить'
+        self.message_user(request, f"{updated} комментариев откреплено.")
+
+    unpin_comments.short_description = "Открепить"
 
 
-admin.site.site_header = 'Open Music - Админ панель'
-admin.site.site_title = 'Open Music Admin'
-admin.site.index_title = 'Управление музыкальной платформой'
+admin.site.site_header = "Open Music - Админ панель"
+admin.site.site_title = "Open Music Admin"
+admin.site.index_title = "Управление музыкальной платформой"
