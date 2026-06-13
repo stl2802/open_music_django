@@ -2,6 +2,8 @@
 Django==5.0.9  # понижаем до 5.0 для совместимости
 djangorestframework==3.15.2
 django-cors-headers==4.6.0
+django-simple-history==3.7.0  # История изменений моделей
+requests==2.32.3  # HTTP библиотека
 
 # Database
 psycopg2-binary==2.9.10
@@ -32,6 +34,7 @@ django-celery-results==2.5.1
 django-filter==24.3
 drf-yasg==1.21.8  # Swagger UI для API
 markdown==3.7
+django-import-export==4.3.3  # Экспорт данных из админки
 
 # File Storage & CDN
 django-storages==1.14.4  # поддержка S3, Google Cloud
@@ -63,6 +66,3 @@ pytest-django==4.9.0
 pytest-cov==6.0.0  # покрытие тестами
 factory-boy==3.3.1  # фабрики для тестовых данных
 faker==30.8.2  # генерация фейковых данных
-
-# Email для разработки
-mailhog  # для тестирования email (устанавливается отдельно)

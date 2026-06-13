@@ -44,6 +44,8 @@ INSTALLED_APPS = [
     "django_filters",
     "silk",
     "social_django",
+    "django_celery_beat",
+    "django_celery_results",
     "config",
     "apps.users",
     "apps.music",
@@ -211,6 +213,7 @@ SOCIAL_AUTH_GOOGLE_OAUTH2_KEY = (
     "424145873641-tkd5r40ju2brhhskdnte7h61bfpt7ljg.apps.googleusercontent.com"  # Client ID от Google
 )
 SOCIAL_AUTH_GOOGLE_OAUTH2_SECRET = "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"  # Client Secret от Google
+SOCIAL_AUTH_GOOGLE_OAUTH2_REDIRECT_URI = "http://127.0.0.1:8000/oauth/complete/google-oauth2/"
 
 # VK OAuth2
 SOCIAL_AUTH_VK_OAUTH2_KEY = ""  # Application ID от VK
@@ -238,3 +241,12 @@ SOCIAL_AUTH_PIPELINE = (
 )
 
 SOCIAL_AUTH_PROTECTED_USER_FIELDS = ["email"]
+
+# Celery Configuration
+CELERY_BROKER_URL = "redis://redis:6379/0"
+CELERY_RESULT_BACKEND = "redis://redis:6379/0"
+CELERY_ACCEPT_CONTENT = ["json"]
+CELERY_TASK_SERIALIZER = "json"
+CELERY_RESULT_SERIALIZER = "json"
+CELERY_TIMEZONE = "UTC"
+CELERY_BEAT_SCHEDULER = "django_celery_beat.schedulers:DatabaseScheduler"

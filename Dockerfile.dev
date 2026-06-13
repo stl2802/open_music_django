@@ -1,0 +1,39 @@
+FROM python:3.13-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1
+
+RUN apt-get update && apt-get install -y \
+    postgresql-client \
+    libjpeg-dev \
+    zlib1g-dev \
+    libpng-dev \
+    libmagic1 \
+    ffmpeg \
+    gcc \
+    g++ \
+    make \
+    curl \
+    netcat-openbsd \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+
+COPY requirements.txt /app/
+
+RUN pip install --upgrade pip && \
+    pip install -r requirements.txt
+
+COPY entrypoint.dev.sh /app/entrypoint.dev.sh
+RUN chmod +x /app/entrypoint.dev.sh
+
+RUN mkdir -p /app/media /app/staticfiles
+
+RUN useradd -m -u 1000 appuser && \
+    chown -R appuser:appuser /app
+
+ENTRYPOINT ["/app/entrypoint.dev.sh"]
+
+EXPOSE 8000

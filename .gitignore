@@ -410,4 +410,30 @@ production_settings.py
 # database
 dev.sqlite3
 
+# Django Silk profiling files
+*.prof
+
+# get-pip installer
+get-pip.py
+
 # End of .gitignore
+
+# Docker
+.env
+.env.production
+docker-compose.override.yml
+
+# Volumes data (если вдруг создашь локальные папки)
+/postgres_data/
+/redis_data/
+/media_data/
+/staticfiles/
+
+# SSL Certificates
+/certbot/
+
+# Backups
+*.sql
+backup_*.sql
+
+/md/
