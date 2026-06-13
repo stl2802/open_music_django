@@ -303,7 +303,10 @@ class PlaylistFollowSerializer(serializers.ModelSerializer):
 
         follow = super().create(validated_data)
 
-        # TODO: Отправить уведомление владельцу плейлиста
+        # Отправка уведомления владельцу плейлиста
+        from apps.core.email_utils import send_playlist_follow_notification
+
+        send_playlist_follow_notification(follow.playlist.owner, request.user, follow.playlist)
 
         return follow
 
