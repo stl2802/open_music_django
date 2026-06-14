@@ -1,5 +1,7 @@
 from django.db.models import Count, Exists, OuterRef
 
+from django_filters.rest_framework.backends import DjangoFilterBackend
+from drf_spectacular.utils import extend_schema, extend_schema_view
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
 from rest_framework.permissions import AllowAny, BasePermission, IsAuthenticated
@@ -7,6 +9,7 @@ from rest_framework.response import Response
 
 from apps.music.models import Track
 
+from .filters import FavoriteTrackFilter
 from .models import Playlist
 from .serializers import *
 
@@ -206,10 +209,21 @@ class PlaylistCategoryViewSet(viewsets.ModelViewSet):
             return [IsAuthenticated(), IsAdminOrArtist()]
 
 
+@extend_schema_view(
+    list=extend_schema(tags=["Playlists"]),
+    retrieve=extend_schema(tags=["Playlists"]),
+    create=extend_schema(tags=["Playlists"]),
+    update=extend_schema(tags=["Playlists"]),
+    partial_update=extend_schema(tags=["Playlists"]),
+    destroy=extend_schema(tags=["Playlists"]),
+)
 class FavoriteTrackViewSet(viewsets.ModelViewSet):
     serializer_class = FavoriteTrackSerializer
     permission_classes = [IsAuthenticated]
     http_method_names = ["get", "post", "delete"]
+    queryset = FavoriteTrack.objects.none()
+    filter_backends = [DjangoFilterBackend]
+    filterset_class = FavoriteTrackFilter
 
     def get_queryset(self):
         return FavoriteTrack.objects.filter(user=self.request.user).select_related("track")

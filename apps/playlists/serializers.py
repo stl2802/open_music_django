@@ -1,6 +1,9 @@
 from django.db.models import Count
 
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
+
+from apps.core.email_utils import send_playlist_follow_notification
 
 from .models import *
 
@@ -124,7 +127,8 @@ class PlaylistSerializer(serializers.ModelSerializer):
                     {"tracks": f'У вас уже есть плейлист "{playlist.title}" с таким же набором треков'}
                 )
 
-    def get_owner_info(self, obj):
+    @extend_schema_field(serializers.DictField)
+    def get_owner_info(self, obj) -> dict:
         request = self.context.get("request")
         if obj.is_public or (request and obj.owner == request.user) or (request and request.user.role == "admin"):
             return {
@@ -215,7 +219,8 @@ class PlaylistTrackSerializer(serializers.ModelSerializer):
                     {"track": f'После добавления этого трека плейлист будет дублировать "{other_playlist.title}"'}
                 )
 
-    def get_track_info(self, obj):
+    @extend_schema_field(serializers.DictField)
+    def get_track_info(self, obj) -> dict:
         if obj.track:
             return {
                 "id": obj.track.id,
@@ -225,7 +230,8 @@ class PlaylistTrackSerializer(serializers.ModelSerializer):
             }
         return None
 
-    def get_playlist_info(self, obj):
+    @extend_schema_field(serializers.DictField)
+    def get_playlist_info(self, obj) -> dict:
         if obj.playlist:
             return {
                 "id": obj.playlist.id,
@@ -275,7 +281,8 @@ class PlaylistFollowSerializer(serializers.ModelSerializer):
 
         return attrs
 
-    def get_user_info(self, obj):
+    @extend_schema_field(serializers.DictField)
+    def get_user_info(self, obj) -> dict:
         if obj.user:
             return {
                 "id": obj.user.id,
@@ -285,7 +292,8 @@ class PlaylistFollowSerializer(serializers.ModelSerializer):
             }
         return None
 
-    def get_playlist_info(self, obj):
+    @extend_schema_field(serializers.DictField)
+    def get_playlist_info(self, obj) -> dict:
         if obj.playlist:
             return {
                 "id": obj.playlist.id,
@@ -302,9 +310,6 @@ class PlaylistFollowSerializer(serializers.ModelSerializer):
         validated_data["user"] = request.user
 
         follow = super().create(validated_data)
-
-        # Отправка уведомления владельцу плейлиста
-        from apps.core.email_utils import send_playlist_follow_notification
 
         send_playlist_follow_notification(follow.playlist.owner, request.user, follow.playlist)
 
@@ -352,7 +357,8 @@ class FavoriteTrackSerializer(serializers.ModelSerializer):
 
         return attrs
 
-    def get_track_info(self, obj):
+    @extend_schema_field(serializers.DictField)
+    def get_track_info(self, obj) -> dict:
         if obj.track:
             return {
                 "id": obj.track.id,

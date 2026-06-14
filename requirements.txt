@@ -66,3 +66,7 @@ pytest-django==4.9.0
 pytest-cov==6.0.0  # покрытие тестами
 factory-boy==3.3.1  # фабрики для тестовых данных
 faker==30.8.2  # генерация фейковых данных
+
+#svager
+drf-spectacular
+django-celery-results

@@ -41,6 +41,7 @@ INSTALLED_APPS = [
     "rest_framework",
     "rest_framework_simplejwt",
     "simple_history",
+    "drf_spectacular",
     "django_filters",
     "silk",
     "social_django",
@@ -67,8 +68,19 @@ REST_FRAMEWORK = {
         "rest_framework.filters.SearchFilter",
         "rest_framework.filters.OrderingFilter",
     ],
+    "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
     "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
     "PAGE_SIZE": 20,
+}
+
+SPECTACULAR_SETTINGS = {
+    "TITLE": "Open Music API",
+    "DESCRIPTION": "API для музыкального стримингового сервиса",
+    "VERSION": "1.0.0",
+    "SERVE_INCLUDE_SCHEMA": False,
+    "SERVERS": [
+        {"url": "http://127.0.0.1:8000", "description": "Development server"},
+    ],
 }
 
 AUTHENTICATION_BACKENDS = (
@@ -250,6 +262,37 @@ CELERY_TASK_SERIALIZER = "json"
 CELERY_RESULT_SERIALIZER = "json"
 CELERY_TIMEZONE = "UTC"
 CELERY_BEAT_SCHEDULER = "django_celery_beat.schedulers:DatabaseScheduler"
+
+# Celery Beat Schedule (периодические задачи)
+from celery.schedules import crontab
+
+CELERY_BEAT_SCHEDULE = {
+    # Очистка старых сессий каждый день в 3:00
+    "cleanup-old-sessions": {
+        "task": "apps.analytics.tasks.cleanup_old_playback_sessions",
+        "schedule": crontab(hour=3, minute=0),
+    },
+    # Обновление статистики треков каждый час
+    "update-track-stats": {
+        "task": "apps.analytics.tasks.update_track_statistics",
+        "schedule": crontab(minute=0),
+    },
+    # Генерация рекомендаций каждый день в 4:00
+    "generate-recommendations": {
+        "task": "apps.analytics.tasks.generate_user_recommendations",
+        "schedule": crontab(hour=4, minute=0),
+    },
+    # Очистка осиротевших файлов каждую неделю в воскресенье в 2:00
+    "cleanup-orphaned-files": {
+        "task": "apps.music.tasks.cleanup_orphaned_files",
+        "schedule": crontab(day_of_week=0, hour=2, minute=0),
+    },
+    # Поздравления с ДР каждый день в 9:00
+    "birthday-greetings": {
+        "task": "apps.core.tasks.send_birthday_greetings",
+        "schedule": crontab(hour=9, minute=0),
+    },
+}
 
 # Sentry Configuration
 import os

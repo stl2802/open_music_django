@@ -5,6 +5,12 @@ from rest_framework.decorators import action
 from rest_framework.permissions import AllowAny, BasePermission, IsAuthenticated
 from rest_framework.response import Response
 
+from apps.core.email_utils import (
+    send_band_deleted_notification,
+    send_band_kicked_notification,
+    send_band_leave_notification,
+)
+
 from .models import Band, Comment, CustomUser, UserProfile
 from .serializers import (
     BandSerializer,
@@ -284,8 +290,6 @@ class BandViewSet(viewsets.ModelViewSet):
     def destroy(self, request, *args, **kwargs):
         group = self.get_object()
         group_name = group.name
-        # Отправка уведомлений всем участникам
-        from apps.core.email_utils import send_band_deleted_notification
 
         for member in group.members.all():
             if member != request.user:
@@ -317,8 +321,6 @@ class BandViewSet(viewsets.ModelViewSet):
             )
 
         group.members.remove(request.user)
-        # Отправка уведомления владельцу
-        from apps.core.email_utils import send_band_leave_notification
 
         send_band_leave_notification(group.owner, request.user, group)
 
@@ -344,8 +346,6 @@ class BandViewSet(viewsets.ModelViewSet):
             return Response({"error": "Нельзя удалить владельца"}, status=400)
 
         group.members.remove(member)
-        # Отправка уведомления удаленному участнику
-        from apps.core.email_utils import send_band_kicked_notification
 
         send_band_kicked_notification(member, group)
 

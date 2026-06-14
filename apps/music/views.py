@@ -432,6 +432,9 @@ class SecureDownloadView(View):
 
 class TrackCommentViewSet(viewsets.ModelViewSet):
     serializer_class = TrackCommentSerializer
+    filter_backends = [filters.OrderingFilter]
+    ordering_fields = ["created_at", "pinned"]
+    ordering = ["-pinned", "-created_at"]
 
     def get_queryset(self):
         queryset = TrackComment.objects.select_related("user", "track").prefetch_related("likes", "dislikes")
@@ -603,6 +606,9 @@ class TrackCommentViewSet(viewsets.ModelViewSet):
 
 class AlbumCommentViewSet(viewsets.ModelViewSet):
     serializer_class = AlbumCommentSerializer
+    filter_backends = [filters.OrderingFilter]
+    ordering_fields = ["created_at", "pinned"]
+    ordering = ["-pinned", "-created_at"]
 
     def get_queryset(self):
         queryset = AlbumComment.objects.select_related("user", "album").prefetch_related("likes", "dislikes")

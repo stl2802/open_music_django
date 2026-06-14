@@ -1,3 +1,4 @@
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 from rest_framework.validators import UniqueValidator
 
@@ -103,7 +104,8 @@ class BandSerializer(serializers.ModelSerializer):
         fields = ["id", "name", "owner", "owner_username", "members_count", "created_at", "updated_at"]
         read_only_fields = ["id", "owner", "owner_username", "created_at", "updated_at"]
 
-    def get_members_count(self, obj):
+    @extend_schema_field(serializers.IntegerField)
+    def get_members_count(self, obj) -> int:
         return obj.members.count()
 
 

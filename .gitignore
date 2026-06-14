@@ -437,3 +437,4 @@ docker-compose.override.yml
 backup_*.sql
 
 /md/
+schema.json

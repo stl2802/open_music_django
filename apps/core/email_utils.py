@@ -8,7 +8,6 @@ from django.template.loader import render_to_string
 
 
 def send_welcome_email(user):
-    """Отправка приветственного письма после регистрации"""
     subject = f"Добро пожаловать в Open Music, {user.username}!"
     message = f"""
     Привет, {user.username}!
@@ -35,7 +34,6 @@ def send_welcome_email(user):
 
 
 def send_password_reset_email(user, reset_link):
-    """Отправка письма для сброса пароля"""
     subject = "Сброс пароля - Open Music"
     message = f"""
     Привет, {user.username}!
@@ -61,7 +59,6 @@ def send_password_reset_email(user, reset_link):
 
 
 def send_new_comment_notification(track_owner, comment, track):
-    """Уведомление о новом комментарии к треку"""
     subject = f"Новый комментарий к треку '{track.title}'"
     message = f"""
     Привет, {track_owner.username}!
@@ -86,7 +83,6 @@ def send_new_comment_notification(track_owner, comment, track):
 
 
 def send_new_rating_notification(track_owner, rating, track):
-    """Уведомление о новой оценке трека"""
     subject = f"Новая оценка трека '{track.title}'"
     message = f"""
     Привет, {track_owner.username}!
@@ -109,7 +105,6 @@ def send_new_rating_notification(track_owner, rating, track):
 
 
 def send_track_approved_notification(artist, track):
-    """Уведомление об одобрении трека модератором"""
     subject = f"Ваш трек '{track.title}' одобрен!"
     message = f"""
     Привет, {artist.username}!
@@ -134,7 +129,6 @@ def send_track_approved_notification(artist, track):
 
 
 def send_html_email(subject, to_email, template_name, context):
-    """Отправка HTML письма с шаблоном"""
     html_content = render_to_string(template_name, context)
     text_content = "Пожалуйста, просмотрите это письмо в HTML формате."
 
@@ -146,7 +140,6 @@ def send_html_email(subject, to_email, template_name, context):
 
 
 def send_playlist_follow_notification(owner, follower, playlist):
-    """Уведомление о новой подписке на плейлист"""
     subject = f"Новый подписчик на ваш плейлист '{playlist.title}'"
     message = f"""
     Привет, {owner.username}!
@@ -169,7 +162,6 @@ def send_playlist_follow_notification(owner, follower, playlist):
 
 
 def send_band_deleted_notification(member, band):
-    """Уведомление об удалении группы"""
     subject = f"Группа '{band.name}' была удалена"
     message = f"""
     Привет, {member.username}!
@@ -190,7 +182,6 @@ def send_band_deleted_notification(member, band):
 
 
 def send_band_leave_notification(owner, member, band):
-    """Уведомление владельцу о выходе участника из группы"""
     subject = f"Участник покинул группу '{band.name}'"
     message = f"""
     Привет, {owner.username}!
@@ -213,7 +204,6 @@ def send_band_leave_notification(owner, member, band):
 
 
 def send_band_kicked_notification(member, band):
-    """Уведомление об исключении из группы"""
     subject = f"Вы были исключены из группы '{band.name}'"
     message = f"""
     Привет, {member.username}!

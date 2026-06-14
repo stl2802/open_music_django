@@ -1,10 +1,32 @@
-from rest_framework import status
+from drf_spectacular.utils import extend_schema
+from rest_framework import serializers, status
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework_simplejwt.tokens import RefreshToken
 
 
+class OAuthSuccessSerializer(serializers.Serializer):
+    success = serializers.BooleanField()
+    message = serializers.CharField()
+    user = serializers.DictField()
+    tokens = serializers.DictField()
+
+
+class OAuthErrorSerializer(serializers.Serializer):
+    success = serializers.BooleanField()
+    message = serializers.CharField()
+    error = serializers.CharField()
+
+
+@extend_schema(
+    responses={
+        200: OAuthSuccessSerializer,
+        401: OAuthErrorSerializer,
+    },
+    description="OAuth success callback",
+    tags=["OAuth"],
+)
 @api_view(["GET"])
 @permission_classes([AllowAny])
 def oauth_success(request):
@@ -34,6 +56,13 @@ def oauth_success(request):
     return Response({"success": False, "message": "Ошибка аутентификации"}, status=status.HTTP_401_UNAUTHORIZED)
 
 
+@extend_schema(
+    responses={
+        400: OAuthErrorSerializer,
+    },
+    description="OAuth error callback",
+    tags=["OAuth"],
+)
 @api_view(["GET"])
 @permission_classes([AllowAny])
 def oauth_error(request):

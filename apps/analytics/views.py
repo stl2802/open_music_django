@@ -1,10 +1,13 @@
 from django.db.models import Avg, Count, Sum
 
+from django_filters.rest_framework.backends import DjangoFilterBackend
+from drf_spectacular.utils import extend_schema, extend_schema_view
 from rest_framework import viewsets
 from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
+from .filters import PlaybackSessionFilter
 from .models import DailyStats, PlaybackSession, TrackAnalytics, UserAnalytics
 from .serializers import (
     DailyStatsSerializer,
@@ -19,6 +22,10 @@ class IsAdminUser(IsAuthenticated):
         return super().has_permission(request, view) and request.user.role == "admin"
 
 
+@extend_schema_view(
+    list=extend_schema(tags=["Analytics"]),
+    retrieve=extend_schema(tags=["Analytics"]),
+)
 class UserAnalyticsViewSet(viewsets.ReadOnlyModelViewSet):
     serializer_class = UserAnalyticsSerializer
     permission_classes = [IsAdminUser]
@@ -41,6 +48,10 @@ class UserAnalyticsViewSet(viewsets.ReadOnlyModelViewSet):
         return Response(stats)
 
 
+@extend_schema_view(
+    list=extend_schema(tags=["Analytics"]),
+    retrieve=extend_schema(tags=["Analytics"]),
+)
 class DailyStatsViewSet(viewsets.ReadOnlyModelViewSet):
     serializer_class = DailyStatsSerializer
     permission_classes = [IsAdminUser]
@@ -66,9 +77,16 @@ class DailyStatsViewSet(viewsets.ReadOnlyModelViewSet):
         return Response(stats)
 
 
+@extend_schema_view(
+    list=extend_schema(tags=["Analytics"]),
+    retrieve=extend_schema(tags=["Analytics"]),
+)
 class PlaybackSessionViewSet(viewsets.ReadOnlyModelViewSet):
     serializer_class = PlaybackSessionSerializer
     permission_classes = [IsAuthenticated]
+    queryset = PlaybackSession.objects.none()
+    filter_backends = [DjangoFilterBackend]
+    filterset_class = PlaybackSessionFilter
 
     def get_queryset(self):
         user = self.request.user
@@ -83,6 +101,10 @@ class PlaybackSessionViewSet(viewsets.ReadOnlyModelViewSet):
         return Response(serializer.data)
 
 
+@extend_schema_view(
+    list=extend_schema(tags=["Analytics"]),
+    retrieve=extend_schema(tags=["Analytics"]),
+)
 class TrackAnalyticsViewSet(viewsets.ReadOnlyModelViewSet):
     serializer_class = TrackAnalyticsSerializer
     queryset = TrackAnalytics.objects.select_related("track", "track__artist").all()
