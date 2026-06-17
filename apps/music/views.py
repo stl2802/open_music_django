@@ -1,3 +1,6 @@
+from typing import Any, Dict, List, Optional
+
+from django.db.models import QuerySet
 from django.http import FileResponse, Http404
 from django.views import View
 
@@ -5,6 +8,7 @@ from django_filters.rest_framework.backends import DjangoFilterBackend
 from rest_framework import filters, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.permissions import AllowAny, BasePermission, IsAuthenticated
+from rest_framework.request import Request
 from rest_framework.response import Response
 
 from apps.analytics.models import PlaybackSession
@@ -33,7 +37,25 @@ from .serializers import (
 
 
 class IsOwnerOrReadOnly(BasePermission):
-    def has_object_permission(self, request, view, obj):
+    """
+    Права доступа: владелец может редактировать, остальные только читать.
+
+    Разрешает безопасные методы (GET, HEAD, OPTIONS) для всех пользователей.
+    Методы изменения (POST, PUT, PATCH, DELETE) доступны только владельцу объекта.
+    """
+
+    def has_object_permission(self, request: Request, view: Any, obj: Any) -> bool:
+        """
+        Проверка прав доступа на уровне объекта.
+
+        Args:
+            request: HTTP запрос
+            view: Представление, обрабатывающее запрос
+            obj: Объект модели для проверки прав
+
+        Returns:
+            bool: True если доступ разрешен, False в противном случае
+        """
         if request.method in ["GET", "HEAD", "OPTIONS"]:
             return True
 
@@ -41,17 +63,63 @@ class IsOwnerOrReadOnly(BasePermission):
 
 
 class IsArtistOrOwner(BasePermission):
-    def has_permission(self, request, view):
+    """
+    Права доступа для артистов.
+
+    Проверяет, что пользователь является артистом (is_artist=True)
+    и имеет права на изменение своего контента.
+    """
+
+    def has_permission(self, request: Request, view: Any) -> bool:
+        """
+        Проверка общих прав доступа.
+
+        Args:
+            request: HTTP запрос
+            view: Представление
+
+        Returns:
+            bool: True если пользователь авторизован и является артистом
+        """
         return request.user.is_authenticated and request.user.is_artist
 
-    def has_object_permission(self, request, view, obj):
+    def has_object_permission(self, request: Request, view: Any, obj: Any) -> bool:
+        """
+        Проверка прав на конкретный объект.
+
+        Args:
+            request: HTTP запрос
+            view: Представление
+            obj: Объект для проверки
+
+        Returns:
+            bool: True если доступ разрешен
+        """
         if request.method in ["GET", "HEAD", "OPTIONS"]:
             return True
         return obj.artist == request.user
 
 
-# Create your views here.
 class TrackViewSet(viewsets.ModelViewSet):
+    """
+    ViewSet для управления треками.
+
+    Предоставляет CRUD операции для треков, включая:
+    - Список всех треков с фильтрацией и поиском
+    - Получение деталей конкретного трека
+    - Создание нового трека (только для артистов)
+    - Обновление трека (только для владельца)
+    - Удаление трека (только для владельца)
+    - Дополнительные действия: like, dislike, play
+
+    Attributes:
+        serializer_class: Сериализатор для треков
+        filter_backends: Бэкенды фильтрации (DjangoFilter, Search, Ordering)
+        filterset_class: Класс для фильтрации треков
+        search_fields: Поля для полнотекстового поиска
+        ordering_fields: Поля доступные для сортировки
+    """
+
     serializer_class = TrackSerializer
     filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
     filterset_class = TrackFilter
@@ -59,11 +127,31 @@ class TrackViewSet(viewsets.ModelViewSet):
     ordering_fields = ["created_at", "release_date", "title", "duration"]
     ordering = ["-created_at"]
 
-    def get_queryset(self):
+    def get_queryset(self) -> QuerySet:
+        """
+        Получение оптимизированного QuerySet треков.
+
+        Использует select_related для уменьшения количества запросов к БД
+        при получении связанных объектов (artist, group, album, genre).
+
+        Returns:
+            QuerySet: Оптимизированный набор треков
+        """
         queryset = Track.objects.select_related("artist", "group", "album", "genre").prefetch_related("files")
         return queryset
 
-    def get_permissions(self):
+    def get_permissions(self) -> List[BasePermission]:
+        """
+        Получение списка прав доступа в зависимости от действия.
+
+        - list, retrieve: доступно всем (AllowAny)
+        - create: только авторизованным артистам
+        - like, dislike, play: только авторизованным
+        - остальные: только авторизованным артистам
+
+        Returns:
+            List[BasePermission]: Список классов прав доступа
+        """
         if self.action in ["list", "retrieve"]:
             return [AllowAny()]
         elif self.action in ["create"]:
@@ -73,7 +161,22 @@ class TrackViewSet(viewsets.ModelViewSet):
         else:
             return [IsAuthenticated(), IsArtistOrOwner()]
 
-    def create(self, request):
+    def create(self, request: Request) -> Response:
+        """
+        Создание нового трека с аудиофайлом.
+
+        Процесс:
+        1. Проверка наличия аудиофайла
+        2. Валидация данных трека
+        3. Сохранение трека
+        4. Сохранение аудиофайла как основного
+
+        Args:
+            request: HTTP запрос с данными трека и файлом
+
+        Returns:
+            Response: Данные созданного трека и файла (201) или ошибка (400)
+        """
         audio_file = request.FILES.get("audio_file")
         if not audio_file:
             return Response({"error": "Обязательно нужно загрузить аудиофайл"}, status=status.HTTP_400_BAD_REQUEST)
@@ -125,7 +228,23 @@ class TrackViewSet(viewsets.ModelViewSet):
         return Response({"message": f"Трек '{track_title}' успешно удален"})
 
     @action(detail=True, methods=["post"])
-    def like(self, request, pk=None):
+    def like(self, request: Request, pk: Optional[int] = None) -> Response:
+        """
+        Лайк трека.
+
+        Добавляет лайк треку или удаляет существующий лайк.
+        При добавлении лайка автоматически удаляется дизлайк если он был.
+
+        Args:
+            request: HTTP запрос от авторизованного пользователя
+            pk: ID трека
+
+        Returns:
+            Response: Сообщение об успехе или ошибка
+
+        Raises:
+            400: Если пользователь пытается лайкнуть свой трек
+        """
         track = self.get_object()
 
         if track.artist == request.user:
