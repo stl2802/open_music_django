@@ -222,9 +222,9 @@ SOCIAL_AUTH_SPOTIFY_SCOPE = ["user-read-email", "user-library-read", "playlist-r
 
 # Google OAuth2
 SOCIAL_AUTH_GOOGLE_OAUTH2_KEY = (
-    "424145873641-tkd5r40ju2brhhskdnte7h61bfpt7ljg.apps.googleusercontent.com"  # Client ID от Google
+    ""  
 )
-SOCIAL_AUTH_GOOGLE_OAUTH2_SECRET = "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"  # Client Secret от Google
+SOCIAL_AUTH_GOOGLE_OAUTH2_SECRET = ""  
 SOCIAL_AUTH_GOOGLE_OAUTH2_REDIRECT_URI = "http://127.0.0.1:8000/oauth/complete/google-oauth2/"
 
 # VK OAuth2
